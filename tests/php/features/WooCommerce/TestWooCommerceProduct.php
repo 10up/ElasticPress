@@ -40,7 +40,7 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 	 * @group woocommerce
 	 * @group woocommerce-products
 	 */
-	public function testProductsPostTypeQueryOn() {
+	public function test_products_post_type_query_on() {
 		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
 		ElasticPress\Features::factory()->setup_features();
 
@@ -70,7 +70,7 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 	 * @group woocommerce
 	 * @group woocommerce-products
 	 */
-	public function testProductsPostTypeQueryProductCatTax() {
+	public function test_products_post_type_query_product_cat_tax() {
 		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
 		ElasticPress\Features::factory()->setup_features();
 
@@ -102,7 +102,7 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 	 * @group woocommerce
 	 * @group woocommerce-products
 	 */
-	public function testProductsPostTypeQueryProductCatTaxWhenEPIntegrateSetTrue() {
+	public function test_products_post_type_query_product_cat_tax_when_ep_integrate_set_true() {
 		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
 		ElasticPress\Features::factory()->setup_features();
 
@@ -123,7 +123,7 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 	 * @group woocommerce
 	 * @group woocommerce-products
 	 */
-	public function testProductsPostTypeQueryProductCatTaxWhenMainQuery() {
+	public function test_products_post_type_query_product_cat_tax_when_main_query() {
 		global $wp_the_query;
 
 		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
@@ -145,7 +145,7 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 	 * @group woocommerce
 	 * @group woocommerce-products
 	 */
-	public function testProductsPostTypeQueryProductWhenMainQuery() {
+	public function test_products_post_type_query_product_when_main_query() {
 		global $wp_the_query;
 
 		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
@@ -162,7 +162,7 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 	 * @group woocommerce
 	 * @group woocommerce-products
 	 */
-	public function testSearchOnAllFrontEnd() {
+	public function test_search_on_all_front_end() {
 		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
 		ElasticPress\Features::factory()->setup_features();
 
@@ -179,12 +179,65 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 	}
 
 	/**
+	 * A plain site search whose only product signal is a `product_visibility`
+	 * tax query must NOT be treated as a product query.
+	 *
+	 * As of WooCommerce 10.8.0, `WC_Query::pre_get_posts()` injects a
+	 * `product_visibility` "exclude-from-search" tax query into the main search
+	 * query (to hide products flagged as hidden). If EP treated that as a product
+	 * query it would force `post_type=product` and drop posts/pages from the site
+	 * search results. Genuine product taxonomy queries must still integrate.
+	 *
+	 * @group woocommerce
+	 * @group woocommerce-products
+	 */
+	public function test_product_visibility_tax_does_not_force_product_integration_on_search() {
+		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
+		ElasticPress\Features::factory()->setup_features();
+
+		$search_with_visibility             = new \WP_Query();
+		$search_with_visibility->query_vars = [
+			's'         => 'findme',
+			'tax_query' => [
+				[
+					'taxonomy' => 'product_visibility',
+					'field'    => 'term_taxonomy_id',
+					'terms'    => [ 6 ],
+					'operator' => 'NOT IN',
+				],
+			],
+		];
+
+		$this->assertFalse(
+			$this->products->should_integrate_with_query( $search_with_visibility ),
+			'`product_visibility` alone must not trigger product integration on a site search.'
+		);
+
+		$search_with_product_cat             = new \WP_Query();
+		$search_with_product_cat->query_vars = [
+			's'         => 'findme',
+			'tax_query' => [
+				[
+					'taxonomy' => 'product_cat',
+					'field'    => 'slug',
+					'terms'    => [ 'cat' ],
+				],
+			],
+		];
+
+		$this->assertTrue(
+			$this->products->should_integrate_with_query( $search_with_product_cat ),
+			'A product taxonomy (product_cat) query must still integrate.'
+		);
+	}
+
+	/**
 	 * Test all the product attributes are synced.
 	 *
 	 * @group woocommerce
 	 * @group woocommerce-products
 	 */
-	public function testWoocommerceAttributeTaxonomiesAreSync() {
+	public function test_woocommerce_attribute_taxonomies_are_sync() {
 		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
 		ElasticPress\Features::factory()->setup_features();
 
@@ -199,11 +252,11 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 	}
 
 	/**
-	 * Data provider for the testProductQueryOrder method.
+	 * Data provider for the test_product_query_order method.
 	 *
 	 * @return array
 	 */
-	public function productQueryOrderDataProvider(): array {
+	public function product_query_order_data_provider(): array {
 		return [
 			[
 				'total_sales',
@@ -328,11 +381,11 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 	 * @param array  $expected           Value expected
 	 * @param string $order              Order
 	 * @param bool   $force_type_archive Whether this should or should not be considered an archive
-	 * @dataProvider productQueryOrderDataProvider
+	 * @dataProvider product_query_order_data_provider
 	 * @group woocommerce
 	 * @group woocommerce-products
 	 */
-	public function testProductQueryOrder( $product_arg_key, $query_args, $query_string, $expected, $order = '', $force_type_archive = false ) {
+	public function test_product_query_order( $product_arg_key, $query_args, $query_string, $expected, $order = '', $force_type_archive = false ) {
 		global $wp_the_query;
 
 		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
@@ -398,7 +451,7 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 	 * @group woocommerce
 	 * @group woocommerce-products
 	 */
-	public function testQueryShouldNotUseElasticsearchIfPreview() {
+	public function test_query_should_not_use_elasticsearch_if_preview() {
 		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
 		ElasticPress\Features::factory()->setup_features();
 
@@ -419,7 +472,7 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 	 * @group woocommerce
 	 * @group woocommerce-products
 	 */
-	public function testProductListInAdminUseElasticSearch() {
+	public function test_product_list_in_admin_use_elasticsearch() {
 		global $typenow, $wc_list_table;
 
 		set_current_screen( 'edit.php' );
@@ -466,7 +519,7 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 	 * @group woocommerce
 	 * @group woocommerce-products
 	 */
-	public function testProductListSearchInAdminUseElasticSearch() {
+	public function test_product_list_search_in_admin_use_elasticsearch() {
 		global $typenow, $wc_list_table;
 
 		set_current_screen( 'edit.php' );
@@ -486,7 +539,7 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 
 		add_filter(
 			'ep_post_formatted_args',
-			function ( $formatted_args, ) {
+			function ( $formatted_args ) {
 				$this->assertEquals( 'findme', $formatted_args['query']['function_score']['query']['bool']['should'][0]['multi_match']['query'] );
 				$this->assertEquals(
 					$args['search_fields'],
@@ -518,7 +571,7 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 	 * @group woocommerce
 	 * @group woocommerce-products
 	 */
-	public function testPriceFilter() {
+	public function test_price_filter() {
 		global $wp_the_query, $wp_query;
 
 		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
@@ -562,7 +615,7 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 
 				$expected_result = array(
 					'range' => array(
-						'meta._price.long' => array(
+						'meta._price.double' => array(
 							'gte'   => 1,
 							'lte'   => 999,
 							'boost' => 2,
@@ -588,7 +641,7 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 	 * @group woocommerce
 	 * @group woocommerce-products
 	 */
-	public function testPriceFilterWithSearchQuery() {
+	public function test_price_filter_with_search_query() {
 		global $wp_the_query, $wp_query;
 
 		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
@@ -643,12 +696,141 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 	}
 
 	/**
+	 * Test the price filter subtracts inclusive tax from bounds so they match
+	 * the excluding-tax price indexed by Elasticsearch.
+	 *
+	 * Reproduces issue #4332: prices entered without tax, shop displays including
+	 * tax. The Filter by Price widget sends including-tax bounds, which must be
+	 * reduced to the excluding-tax value before the Elasticsearch range query.
+	 *
+	 * @since 5.3.4
+	 * @group woocommerce
+	 * @group woocommerce-products
+	 */
+	public function test_price_filter_with_tax() {
+		global $wpdb, $wp_the_query, $wp_query;
+
+		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
+		ElasticPress\Features::factory()->setup_features();
+
+		// Capture existing values so we can restore them even if assertions fail.
+		$option_keys = array(
+			'woocommerce_calc_taxes',
+			'woocommerce_tax_display_shop',
+			'woocommerce_prices_include_tax',
+			'woocommerce_default_country',
+			'woocommerce_tax_based_on',
+		);
+		$old_options = array();
+		foreach ( $option_keys as $option_key ) {
+			$old_options[ $option_key ] = get_option( $option_key );
+		}
+
+		// Prices entered without tax, shop displays including tax.
+		update_option( 'woocommerce_calc_taxes', 'yes' );
+		update_option( 'woocommerce_tax_display_shop', 'incl' );
+		update_option( 'woocommerce_prices_include_tax', 'no' );
+		update_option( 'woocommerce_default_country', 'GB' );
+
+		// Force tax lookup against the shop base, not the customer's address.
+		// Without this, a leftover session or a `woocommerce_tax_based_on`
+		// setting from a prior test can make WC_Customer::get_taxable_address()
+		// return a non-GB tuple, which returns [] from WC_Tax::get_rates('')
+		// and skips the tax adjustment.
+		update_option( 'woocommerce_tax_based_on', 'base' );
+
+		// Seed a 20% tax rate for the base location so WC_Tax::get_rates finds it.
+		$wpdb->insert(
+			$wpdb->prefix . 'woocommerce_tax_rates',
+			array(
+				'tax_rate_country'  => 'GB',
+				'tax_rate_state'    => '',
+				'tax_rate'          => '20',
+				'tax_rate_name'     => 'VAT',
+				'tax_rate_priority' => 1,
+				'tax_rate_compound' => 0,
+				'tax_rate_shipping' => 1,
+				'tax_rate_order'    => 1,
+				'tax_rate_class'    => '',
+			)
+		);
+		$tax_rate_id = $wpdb->insert_id;
+		\WC_Cache_Helper::invalidate_cache_group( 'taxes' );
+
+		try {
+			$this->ep_factory->product->create(
+				[
+					'name'          => 'Cap 1',
+					'regular_price' => 100.99,
+				]
+			);
+
+			ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+			// Decimal price (100.99) exposes the rounding bug fixed by switching
+			// from meta._price.long (intval-truncated) to meta._price.double.
+			// WC math for 100.99 @ 20% tax: inclusivetax = 20.198, so the
+			// incl-tax price WC displays is 121.188 — sending that bound
+			// adjusts back to 100.99 and matches the indexed double value.
+			parse_str( 'min_price=121.188&max_price=121.188', $_GET );
+
+			$args  = array(
+				'post_type' => 'product',
+			);
+			$query = new \WP_Query( $args );
+
+			// mock the query as main query and is_search
+			$wp_the_query        = $query;
+			$wp_query->is_search = true;
+
+			add_filter(
+				'ep_post_formatted_args',
+				function ( $formatted_args ) {
+
+					$expected_result = array(
+						'range' => array(
+							'meta._price.double' => array(
+								'gte'   => 100.99,
+								'lte'   => 100.99,
+								'boost' => 2,
+							),
+						),
+					);
+
+					$this->assertEquals( $expected_result, $formatted_args['query'] );
+					return $formatted_args;
+				},
+				15
+			);
+
+			$query = $query->query( $args );
+
+			$this->assertTrue( $wp_the_query->elasticsearch_success, 'Elasticsearch query failed' );
+			$this->assertEquals( 1, count( $query ) );
+		} finally {
+			// Restore options and remove the seeded tax rate regardless of outcome.
+			$wpdb->delete( $wpdb->prefix . 'woocommerce_tax_rates', array( 'tax_rate_id' => $tax_rate_id ) );
+			\WC_Cache_Helper::invalidate_cache_group( 'taxes' );
+
+			foreach ( $old_options as $option_key => $option_value ) {
+				if ( false === $option_value ) {
+					delete_option( $option_key );
+				} else {
+					update_option( $option_key, $option_value );
+				}
+			}
+
+			unset( $_GET['min_price'], $_GET['max_price'] );
+		}
+	}
+
+	/**
 	 * Tests that attributes filter uses Elasticsearch.
 	 *
 	 * @group woocommerce
 	 * @group woocommerce-products
 	 */
-	public function testAttributesFilterUseES() {
+	public function test_attributes_filter_use_es() {
 		global $wp_the_query;
 
 		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
@@ -717,7 +899,7 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 	 * @group woocommerce
 	 * @group woocommerce-products
 	 */
-	public function testGetPosts() {
+	public function test_get_posts() {
 		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
 		ElasticPress\Features::factory()->setup_features();
 
@@ -741,7 +923,7 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 	 * @group woocommerce
 	 * @group woocommerce-products
 	 */
-	public function testGetPostQueryDoesNotUseElasticSearchByDefault() {
+	public function test_get_post_query_does_not_use_elasticsearch_by_default() {
 		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
 		ElasticPress\Features::factory()->setup_features();
 
@@ -764,7 +946,7 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 	 *
 	 * @group woocommerce
 	 */
-	public function testSkuOptionAddInWeightDashboard() {
+	public function test_sku_option_add_in_weight_dashboard() {
 		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
 		ElasticPress\Features::factory()->setup_features();
 
@@ -787,7 +969,7 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 	 * @group woocommerce
 	 * @group woocommerce-products
 	 */
-	public function testAddVariationsSkusMeta() {
+	public function test_add_variations_skus_meta() {
 		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
 		ElasticPress\Features::factory()->setup_features();
 
@@ -825,7 +1007,7 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 	 * @group woocommerce
 	 * @group woocommerce-products
 	 */
-	public function testTranslateArgsAdminProductsList() {
+	public function test_translate_args_admin_products_list() {
 		ElasticPress\Features::factory()->activate_feature( 'protected_content' );
 		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
 		ElasticPress\Features::factory()->setup_features();
@@ -867,7 +1049,7 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 	 * @group woocommerce
 	 * @group woocommerce-products
 	 */
-	public function testEPWoocommerceAdminProductsListSearchFields() {
+	public function test_ep_woocommerce_admin_products_list_search_fields() {
 		ElasticPress\Features::factory()->activate_feature( 'protected_content' );
 		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
 		ElasticPress\Features::factory()->setup_features();
@@ -896,15 +1078,15 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 	/**
 	 * Test if decaying is disabled on products.
 	 *
-	 * @dataProvider decayingDisabledOnProductsProvider
+	 * @dataProvider decaying_disabled_on_products_provider
 	 * @group woocommerce
 	 * @group woocommerce-products
 	 *
 	 * @param string       $setting   Value for `decaying_enabled`
 	 * @param array|string $post_type Post types to be queried
-	 * @param string       $assert    Assert method name (`assertDecayDisabled` or `assertDecayEnabled`)
+	 * @param string       $assert    Assert method name (`assert_decay_disabled` or `assert_decay_enabled`)
 	 */
-	public function testDecayingDisabledOnProducts( $setting, $post_type, $assert ) {
+	public function test_decaying_disabled_on_products( $setting, $post_type, $assert ) {
 		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
 		ElasticPress\Features::factory()->setup_features();
 
@@ -928,46 +1110,46 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 	}
 
 	/**
-	 * Data provider for the testDecayingDisabledOnProducts method.
+	 * Data provider for the test_decaying_disabled_on_products method.
 	 *
 	 * @return array
 	 */
-	public function decayingDisabledOnProductsProvider(): array {
+	public function decaying_disabled_on_products_provider(): array {
 		return [
 			[
 				'disabled_only_products',
 				'product',
-				'assertDecayDisabled',
+				'assert_decay_disabled',
 			],
 			[
 				'disabled_only_products',
 				[ 'product' ],
-				'assertDecayDisabled',
+				'assert_decay_disabled',
 			],
 			[
 				'disabled_only_products',
 				[ 'product', 'post' ],
-				'assertDecayEnabled',
+				'assert_decay_enabled',
 			],
 			[
 				'disabled_includes_products',
 				'product',
-				'assertDecayDisabled',
+				'assert_decay_disabled',
 			],
 			[
 				'disabled_includes_products',
 				[ 'product' ],
-				'assertDecayDisabled',
+				'assert_decay_disabled',
 			],
 			[
 				'disabled_includes_products',
 				[ 'product', 'post' ],
-				'assertDecayDisabled',
+				'assert_decay_disabled',
 			],
 			[
 				'disabled_includes_products',
 				[ 'post', 'page' ],
-				'assertDecayEnabled',
+				'assert_decay_enabled',
 			],
 		];
 	}
@@ -978,7 +1160,7 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 	 * @group woocommerce
 	 * @group woocommerce-products
 	 */
-	public function testGetSupportedPostTypes() {
+	public function test_get_supported_post_types() {
 		$query = new \WP_Query( [] );
 
 		$default_supported = $this->products->get_supported_post_types( $query );
@@ -1013,7 +1195,7 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 	 * @group woocommerce
 	 * @group woocommerce-products
 	 */
-	public function testGetSupportedTaxonomies() {
+	public function test_get_supported_taxonomies() {
 		$default_supported = $this->products->get_supported_taxonomies();
 		$expected          = [
 			'product_cat',
@@ -1040,23 +1222,23 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 	/**
 	 * Test the `get_orderby_meta_mapping` method
 	 *
-	 * @dataProvider orderbyMetaMappingDataProvider
+	 * @dataProvider orderby_meta_mapping_data_provider
 	 * @group woocommerce
 	 * @group woocommerce-products
 	 *
 	 * @param string $meta_key   Original meta key value
 	 * @param string $translated Expected translated version
 	 */
-	public function testOrderbyMetaMapping( $meta_key, $translated ) {
+	public function test_orderby_meta_mapping( $meta_key, $translated ) {
 		$this->assertSame( $this->products->get_orderby_meta_mapping( $meta_key ), $translated );
 	}
 
 	/**
-	 * Data provider for the testOrderbyMetaMapping method.
+	 * Data provider for the test_orderby_meta_mapping method.
 	 *
 	 * @return array
 	 */
-	public function orderbyMetaMappingDataProvider() {
+	public function orderby_meta_mapping_data_provider() {
 		return [
 			[ 'ID', 'ID' ],
 			[ 'title', 'title date' ],
@@ -1078,7 +1260,7 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 	 * @group woocommerce
 	 * @group woocommerce-products
 	 */
-	public function testOrderbyMetaMappingFilter() {
+	public function test_orderby_meta_mapping_filter() {
 		$add_value = function ( $mapping ) {
 			$mapping['custom_parameter'] = 'meta.custom_parameter.long';
 			return $mapping;
@@ -1199,5 +1381,286 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 				'title'              => 'asc',
 			]
 		);
+	}
+
+	/**
+	 * Create two taxonomy-bound products and index them correctly.
+	 *
+	 * Categories/tags are set after creation, so the products are explicitly
+	 * re-indexed afterwards to make sure the documents contain the terms.
+	 *
+	 * @param string $first_slug  Slug of the first product_cat term.
+	 * @param string $second_slug Slug of the second product_cat term.
+	 * @param array  $extra_tags  Extra product_tag slugs, indexed by product slug, e.g. [ 'shirts' => [ 'sale' ] ].
+	 * @return array IDs of the products, indexed by the term slugs.
+	 */
+	protected function setup_category_products( string $first_slug, string $second_slug, array $extra_tags = [] ): array {
+		$term_ids = [];
+
+		foreach ( [ $first_slug, $second_slug ] as $slug ) {
+			$term_ids[ $slug ] = $this->factory->term->create(
+				[
+					'taxonomy' => 'product_cat',
+					'slug'     => $slug,
+				]
+			);
+		}
+
+		$product_ids = [];
+
+		foreach ( [ $first_slug, $second_slug ] as $slug ) {
+			$product_ids[ $slug ] = $this->ep_factory->product->create(
+				[
+					'description' => "product {$slug}",
+				]
+			);
+
+			wp_set_object_terms( $product_ids[ $slug ], [ $term_ids[ $slug ] ], 'product_cat' );
+
+			if ( ! empty( $extra_tags[ $slug ] ) ) {
+				wp_set_object_terms( $product_ids[ $slug ], $extra_tags[ $slug ], 'product_tag' );
+			}
+
+			ElasticPress\Indexables::factory()->get( 'post' )->index( $product_ids[ $slug ], true );
+		}
+
+		ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		return $product_ids;
+	}
+
+	/**
+	 * A single taxonomy query var must keep returning the products of that term.
+	 *
+	 * @group woocommerce
+	 * @group woocommerce-products
+	 */
+	public function test_taxonomy_query_var_single_slug() {
+		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
+		ElasticPress\Features::factory()->setup_features();
+
+		$product_ids = $this->setup_category_products( 'shirts', 'hoodies' );
+
+		$query = new \WP_Query(
+			[
+				'product_cat'  => 'shirts',
+				'ep_integrate' => true,
+			]
+		);
+
+		$this->assertTrue( $query->elasticsearch_success, 'Elasticsearch query failed' );
+		$this->assertEquals( 1, $query->post_count );
+		$this->assertEquals( $product_ids['shirts'], $query->posts[0]->ID );
+	}
+
+	/**
+	 * Comma-separated taxonomy query vars must be handled as separate terms, in
+	 * an OR fashion, not as a single slug.
+	 *
+	 * @group woocommerce
+	 * @group woocommerce-products
+	 */
+	public function test_taxonomy_query_var_comma_separated_slugs() {
+		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
+		ElasticPress\Features::factory()->setup_features();
+
+		$product_ids = $this->setup_category_products( 'shirts', 'hoodies' );
+
+		$query = new \WP_Query(
+			[
+				'product_cat'  => 'shirts,hoodies',
+				'ep_integrate' => true,
+			]
+		);
+
+		$this->assertTrue( $query->elasticsearch_success, 'Elasticsearch query failed' );
+		$this->assertEquals( 2, $query->post_count );
+		$this->assertEqualsCanonicalizing(
+			[ $product_ids['shirts'], $product_ids['hoodies'] ],
+			wp_list_pluck( $query->posts, 'ID' )
+		);
+	}
+
+	/**
+	 * Comma-separated taxonomy query vars must tolerate surrounding whitespace.
+	 *
+	 * @group woocommerce
+	 * @group woocommerce-products
+	 */
+	public function test_taxonomy_query_var_comma_separated_slugs_with_whitespace() {
+		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
+		ElasticPress\Features::factory()->setup_features();
+
+		$product_ids = $this->setup_category_products( 'shirts', 'hoodies' );
+
+		$query = new \WP_Query(
+			[
+				'product_cat'  => ' shirts , hoodies ',
+				'ep_integrate' => true,
+			]
+		);
+
+		$this->assertTrue( $query->elasticsearch_success, 'Elasticsearch query failed' );
+		$this->assertEquals( 2, $query->post_count );
+		$this->assertEqualsCanonicalizing(
+			[ $product_ids['shirts'], $product_ids['hoodies'] ],
+			wp_list_pluck( $query->posts, 'ID' )
+		);
+	}
+
+	/**
+	 * Plus-separated taxonomy query vars must follow core's AND semantics: only
+	 * products belonging to all the terms are returned.
+	 *
+	 * @group woocommerce
+	 * @group woocommerce-products
+	 */
+	public function test_taxonomy_query_var_plus_separated_slugs() {
+		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
+		ElasticPress\Features::factory()->setup_features();
+
+		$shirts  = $this->factory->term->create(
+			[
+				'taxonomy' => 'product_cat',
+				'slug'     => 'shirts',
+			]
+		);
+		$hoodies = $this->factory->term->create(
+			[
+				'taxonomy' => 'product_cat',
+				'slug'     => 'hoodies',
+			]
+		);
+		$jeans   = $this->factory->term->create(
+			[
+				'taxonomy' => 'product_cat',
+				'slug'     => 'jeans',
+			]
+		);
+
+		$both_product = $this->ep_factory->product->create(
+			[
+				'description' => 'product shirts and hoodies',
+			]
+		);
+		wp_set_object_terms( $both_product, [ $shirts, $hoodies ], 'product_cat' );
+		ElasticPress\Indexables::factory()->get( 'post' )->index( $both_product, true );
+
+		$jeans_product = $this->ep_factory->product->create(
+			[
+				'description' => 'product jeans',
+			]
+		);
+		wp_set_object_terms( $jeans_product, [ $jeans ], 'product_cat' );
+		ElasticPress\Indexables::factory()->get( 'post' )->index( $jeans_product, true );
+
+		ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		$query = new \WP_Query(
+			[
+				'product_cat'  => 'shirts+hoodies',
+				'ep_integrate' => true,
+			]
+		);
+
+		$this->assertTrue( $query->elasticsearch_success, 'Elasticsearch query failed' );
+		$this->assertEquals( 1, $query->post_count );
+		$this->assertEquals( $both_product, $query->posts[0]->ID );
+	}
+
+	/**
+	 * Array query vars must keep working as before.
+	 *
+	 * @group woocommerce
+	 * @group woocommerce-products
+	 */
+	public function test_taxonomy_query_var_array() {
+		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
+		ElasticPress\Features::factory()->setup_features();
+
+		$product_ids = $this->setup_category_products( 'shirts', 'hoodies' );
+
+		$query = new \WP_Query(
+			[
+				'product_cat'  => [ 'shirts', 'hoodies' ],
+				'ep_integrate' => true,
+			]
+		);
+
+		$this->assertTrue( $query->elasticsearch_success, 'Elasticsearch query failed' );
+		$this->assertEquals( 2, $query->post_count );
+		$this->assertEqualsCanonicalizing(
+			[ $product_ids['shirts'], $product_ids['hoodies'] ],
+			wp_list_pluck( $query->posts, 'ID' )
+		);
+	}
+
+	/**
+	 * Existing `tax_query` clauses must be preserved when a taxonomy query var
+	 * is added to the query.
+	 *
+	 * @group woocommerce
+	 * @group woocommerce-products
+	 */
+	public function test_taxonomy_query_var_with_existing_tax_query() {
+		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
+		ElasticPress\Features::factory()->setup_features();
+
+		$product_ids = $this->setup_category_products(
+			'shirts',
+			'hoodies',
+			[
+				'shirts' => [ 'sale' ],
+			]
+		);
+
+		$query = new \WP_Query(
+			[
+				'tax_query'    => [
+					[
+						'taxonomy' => 'product_tag',
+						'field'    => 'slug',
+						'terms'    => [ 'sale' ],
+					],
+				],
+				'product_cat'  => 'shirts,hoodies',
+				'ep_integrate' => true,
+			]
+		);
+
+		$this->assertTrue( $query->elasticsearch_success, 'Elasticsearch query failed' );
+		$this->assertEquals( 1, $query->post_count );
+		$this->assertEquals( $product_ids['shirts'], $query->posts[0]->ID );
+	}
+
+	/**
+	 * Other supported taxonomy query vars, like product_tag, must not be
+	 * affected by the change.
+	 *
+	 * @group woocommerce
+	 * @group woocommerce-products
+	 */
+	public function test_other_taxonomy_query_var_single_slug() {
+		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
+		ElasticPress\Features::factory()->setup_features();
+
+		$product_ids = $this->setup_category_products(
+			'shirts',
+			'hoodies',
+			[
+				'shirts' => [ 'sale' ],
+			]
+		);
+
+		$query = new \WP_Query(
+			[
+				'product_tag'  => 'sale',
+				'ep_integrate' => true,
+			]
+		);
+
+		$this->assertTrue( $query->elasticsearch_success, 'Elasticsearch query failed' );
+		$this->assertEquals( 1, $query->post_count );
+		$this->assertEquals( $product_ids['shirts'], $query->posts[0]->ID );
 	}
 }

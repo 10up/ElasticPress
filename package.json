@@ -1,28 +1,29 @@
 {
   "name": "elasticpress",
-  "version": "5.3.2-2",
+  "version": "5.3.6",
   "license": "GPL-2.0-or-later",
   "description": "A fast and flexible search and query engine for WordPress.",
   "private": true,
   "dependencies": {
     "@10up/component-tooltip": "^2.0.0",
     "@hello-pangea/dnd": "^18.0.1",
-    "@wordpress/icons": "^10.13.0",
-    "chart.js": "^4.4.7",
-    "focus-trap-react": "^11.0.3",
-    "react-router-dom": "^7.9.4",
+    "@wordpress/icons": "^18.0.0",
+    "chart.js": "^4.5.1",
+    "focus-trap-react": "^12.0.3",
+    "react-router-dom": "^7.18.4",
     "react-slider": "^2.0.6",
-    "uuid": "^11.0.5"
+    "uuid": "^14.0.2"
   },
   "devDependencies": {
-    "@wordpress/env": "^10.4.0",
-    "10up-toolkit": "^6.4.0",
+    "@wordpress/env": "^12.0.0",
+    "10up-toolkit": "^7.0.0",
     "classnames": "^2.5.1",
+    "eslint-import-resolver-typescript": "3.6.1",
     "husky": "^9.0.0",
-    "jsdoc": "^4.0.4",
-    "lint-staged": "^15.4.3",
-    "postcss-preset-env": "^10.1.3",
-    "terser-webpack-plugin": "^5.3.0",
+    "jsdoc": "^4.0.5",
+    "lint-staged": "^17.6.0",
+    "postcss-preset-env": "^11.6.1",
+    "terser-webpack-plugin": "^5.6.1",
     "wp-hookdoc": "github:felipeelia/wp-hookdoc#trunk"
   },
   "workspaces": [
@@ -42,10 +43,10 @@
     "build:zip": "./bin/build-zip.sh",
     "lint-style": "10up-toolkit lint-style",
     "env": "wp-env",
-    "env:install-tests-cli": "./bin/install-wp-cli.sh tests-wordpress",
-    "env:start": "wp-env start && npm run env:install-tests-cli && npm run es:start",
+    "env:install-cli": "./bin/install-wp-cli.sh wordpress",
+    "env:start": "wp-env start && npm run env:install-cli && npm run es:start",
     "env:stop": "wp-env stop && npm run es:stop",
-    "env:reset": "wp-env clean all && npm run env:start && npm run e2e:setup",
+    "env:reset": "wp-env reset all && npm run env:start && npm run e2e:setup",
     "es:start": "cd bin/es-docker/ && docker compose build --build-arg ES_VERSION=${ES_VERSION-8.16.1} && docker compose up -d",
     "es:stop": "cd bin/es-docker/ && docker compose down",
     "e2e:setup": "./bin/setup-e2e-env.sh",
@@ -59,8 +60,21 @@
   },
   "engineStrict": true,
   "engines": {
-    "node": ">=20",
-    "npm": ">=9"
+    "node": ">=26.11.0",
+    "npm": ">=11.16.0"
+  },
+  "overrides": {
+    "adm-zip": "^0.6.0",
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "^9.0.7"
+    },
+    "sockjs": {
+      "uuid": "^11.1.1"
+    },
+    "@wordpress/icons": {
+      "@babel/runtime": "^7.26.10"
+    },
+    "fast-uri": "3.1.8"
   },
   "10up-toolkit": {
     "entry": {
@@ -106,9 +120,5 @@
       "woocommerce-order-search-styles": "./assets/css/woocommerce/admin/orders.css"
     },
     "wpDependencyExternals": true
-  },
-  "overrides": {
-    "@babel/runtime": "^7.27.6",
-    "webpack": "5.105.4"
   }
 }

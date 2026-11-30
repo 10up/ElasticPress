@@ -42,7 +42,7 @@ class ElasticsearchErrorInterpreter {
 				'solution' => sprintf(
 					/* translators: 1. Index name; 2. Sync Page URL */
 					__( 'It seems the %1$s index is missing. <a href="%2$s">Delete all data and sync</a> to fix the issue.', 'elasticpress' ),
-					'<code>' . $matches[1] . '</code>',
+					'<code>' . esc_html( $matches[1] ) . '</code>',
 					$sync_url
 				),
 			];
@@ -54,7 +54,7 @@ class ElasticsearchErrorInterpreter {
 				'solution' => sprintf(
 					/* translators: 1. Index name; 2. Sync Page URL */
 					__( 'The field %1$s was not found. Make sure it is added to the list of indexed fields and run <a href="%2$s">a new sync</a> to fix the issue.', 'elasticpress' ),
-					'<code>' . $matches[1] . '</code>',
+					'<code>' . esc_html( $matches[1] ) . '</code>',
 					$sync_url
 				),
 			];
@@ -66,21 +66,21 @@ class ElasticsearchErrorInterpreter {
 		if ( preg_match( '/Fielddata is disabled on text fields by default. Set fielddata=true on \[(.*?)\]/', $error, $matches ) ) {
 			return [
 				'error'    => 'Fielddata is disabled on text fields by default. Set fielddata=true on [???]',
-				'solution' => sprintf( $field_type_solution, $matches[1], $sync_url ),
+				'solution' => sprintf( $field_type_solution, esc_html( $matches[1] ), $sync_url ),
 			];
 		}
 
 		if ( preg_match( '/field \[(.*?)\] is of type \[(.*?)\], but only numeric types are supported./', $error, $matches ) ) {
 			return [
 				'error'    => 'field [???] is of type [???], but only numeric types are supported.',
-				'solution' => sprintf( $field_type_solution, $matches[1], $sync_url ),
+				'solution' => sprintf( $field_type_solution, esc_html( $matches[1] ), $sync_url ),
 			];
 		}
 
 		if ( preg_match( '/Alternatively, set fielddata=true on \[(.*?)\] in order to load field data by uninverting the inverted index./', $error, $matches ) ) {
 			return [
 				'error'    => 'Alternatively, set fielddata=true on [???] in order to load field data by uninverting the inverted index.',
-				'solution' => sprintf( $field_type_solution, $matches[1], $sync_url ),
+				'solution' => sprintf( $field_type_solution, esc_html( $matches[1] ), $sync_url ),
 			];
 		}
 
@@ -91,8 +91,8 @@ class ElasticsearchErrorInterpreter {
 					/* translators: Elasticsearch or ElasticPress.io; 2. Link to article; 3. Link to article */
 					__( 'Your website content has more public custom fields than %1$s is able to store. Check our articles about <a href="%2$s">Elasticsearch field limitations</a> and <a href="%3$s">how to index just the custom fields you need</a> and sync again.', 'elasticpress' ),
 					Utils\is_epio() ? __( 'ElasticPress.io', 'elasticpress' ) : __( 'Elasticsearch', 'elasticpress' ),
-					'https://www.elasticpress.io/documentation/article/i-get-the-error-limit-of-total-fields-in-index-has-been-exceeded/',
-					'https://www.elasticpress.io/documentation/article/how-to-exclude-metadata-from-indexing/'
+					'https://www.elasticpress.io/resources/articles/i-get-the-error-limit-of-total-fields-in-index-has-been-exceeded/',
+					'https://www.elasticpress.io/resources/articles/how-to-exclude-metadata-from-indexing/'
 				),
 			];
 		}
@@ -111,7 +111,7 @@ class ElasticsearchErrorInterpreter {
 					'solution' => sprintf(
 						/* translators: ElasticPress.io Article URL */
 						__( 'Please refer to <a href="%s">this article</a> outlining how to address this issue.', 'elasticpress' ),
-						'https://www.elasticpress.io/documentation/article/how-to-fix-the-you-have-reached-the-limit-of-indices-of-your-plan-and-it-was-not-possible-to-create-a-new-index-error/'
+						'https://www.elasticpress.io/resources/articles/how-to-fix-the-you-have-reached-the-limit-of-indices-of-your-plan-and-it-was-not-possible-to-create-a-new-index-error/'
 					),
 				];
 			}

@@ -11,6 +11,7 @@ namespace ElasticPress\Indexable\Term;
 use WP_Term_Query;
 use ElasticPress\Elasticsearch;
 use ElasticPress\Indexable;
+use ElasticPress\Utils;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	// @codeCoverageIgnoreStart
@@ -355,6 +356,9 @@ class Term extends Indexable {
 			]
 		);
 
+		// In the same order every time: later batches already have ep_indexing_last_processed_object_id
+		ksort( $normalized_query_args );
+
 		$cache_key = md5( get_current_blog_id() . wp_json_encode( $normalized_query_args ) );
 		if ( ! isset( $object_counts[ $cache_key ] ) ) {
 			$object_counts[ $cache_key ] = wp_count_terms( $normalized_query_args );
@@ -536,22 +540,18 @@ class Term extends Indexable {
 	/**
 	 * Prepare object IDs to send to ES
 	 *
+	 * Object IDs are fetched in chunks, paginating by object ID, so terms with many objects
+	 * do not load every relationship row (and cache the full list) in memory at once.
+	 *
 	 * @param  int    $term_id Term ID.
 	 * @param  string $taxonomy Term taxonomy.
 	 * @since  3.1
 	 * @return array
 	 */
 	public function prepare_object_ids( $term_id, $taxonomy ) {
-		$ids        = [];
-		$object_ids = get_objects_in_term( [ $term_id ], [ $taxonomy ] );
+		$object_ids = Utils\get_term_object_ids( [ $term_id ], (string) $taxonomy );
 
-		if ( ! empty( $object_ids ) && ! is_wp_error( $object_ids ) ) {
-			$ids['value'] = array_map( 'absint', array_values( $object_ids ) );
-		} else {
-			$ids['value'] = 0;
-		}
-
-		return $ids;
+		return [ 'value' => ! empty( $object_ids ) ? $object_ids : 0 ];
 	}
 
 	/**
