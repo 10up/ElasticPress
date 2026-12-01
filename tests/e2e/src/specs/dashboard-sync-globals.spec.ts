@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { test, expect, Page } from '../fixtures.js';
 import { goToAdminPage, openSyncLog, wpCli, wpCliEval } from '../utils.js';
 
@@ -9,13 +10,13 @@ test.describe('Network shared indexable scope', { tag: '@group2' }, () => {
 	let postIndex: string;
 
 	async function indexState(indexName: string) {
-		const indices = JSON.parse(
+		const indices: { index: string; uuid: string; 'docs.count': string }[] = JSON.parse(
 			await wpCliEval(
 				'echo wp_json_encode(\\ElasticPress\\Elasticsearch::factory()->get_cluster_indices());',
 			),
 		);
 		const index = indices.find((item) => item.index === indexName);
-		expect(index).toBeDefined();
+		assert.ok(index, `Expected index ${indexName} to exist`);
 		return index;
 	}
 

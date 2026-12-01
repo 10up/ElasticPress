@@ -10,7 +10,11 @@ test.describe('Selected-site network alias restoration', { tag: '@group2' }, () 
 	let otherIndex: string;
 	let pluginStatus: string;
 
-	async function aliasState() {
+	async function aliasState(): Promise<{
+		members: string[];
+		hits: { _index: string; _source: { post_title: string } }[];
+		indices: { index: string; uuid: string }[];
+	}> {
 		return JSON.parse(
 			await wpCliEval(`
 				$elastic = \\ElasticPress\\Elasticsearch::factory();
@@ -70,11 +74,11 @@ test.describe('Selected-site network alias restoration', { tag: '@group2' }, () 
 		);
 		const after = await aliasState();
 		expect(after.members.sort()).toEqual(before.members.sort());
-		expect(after.indices.find((index) => index.index === targetIndex).uuid).not.toBe(
-			before.indices.find((index) => index.index === targetIndex).uuid,
+		expect(after.indices.find((index) => index.index === targetIndex)!.uuid).not.toBe(
+			before.indices.find((index) => index.index === targetIndex)!.uuid,
 		);
-		expect(after.indices.find((index) => index.index === otherIndex).uuid).toBe(
-			before.indices.find((index) => index.index === otherIndex).uuid,
+		expect(after.indices.find((index) => index.index === otherIndex)!.uuid).toBe(
+			before.indices.find((index) => index.index === otherIndex)!.uuid,
 		);
 
 		// Search visibility follows Elasticsearch's refresh after bulk indexing.

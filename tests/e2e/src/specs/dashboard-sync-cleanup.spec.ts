@@ -14,7 +14,7 @@ test.describe('Inactive network index cleanup', { tag: '@group2' }, () => {
 	let targetPost: string;
 	let otherPost: string;
 
-	async function indices() {
+	async function indices(): Promise<{ index: string; uuid: string; 'docs.count': string }[]> {
 		return JSON.parse(
 			await wpCliEval(
 				'echo wp_json_encode(\\ElasticPress\\Elasticsearch::factory()->get_cluster_indices());',
@@ -122,7 +122,7 @@ test.describe('Inactive network index cleanup', { tag: '@group2' }, () => {
 
 		for (const name of commentNames) {
 			expect(after.find((index) => index.index === name)?.uuid).toBe(
-				before.find((index) => index.index === name).uuid,
+				before.find((index) => index.index === name)!.uuid,
 			);
 		}
 	});
@@ -147,12 +147,12 @@ test.describe('Inactive network index cleanup', { tag: '@group2' }, () => {
 			otherPost,
 		]) {
 			expect(after.find((index) => index.index === name)?.uuid).toBe(
-				before.find((index) => index.index === name).uuid,
+				before.find((index) => index.index === name)!.uuid,
 			);
 		}
 
 		expect(after.find((index) => index.index === targetPost)?.uuid).not.toBe(
-			before.find((index) => index.index === targetPost).uuid,
+			before.find((index) => index.index === targetPost)!.uuid,
 		);
 		await expect
 			.poll(async () => {
@@ -177,7 +177,7 @@ test.describe('Inactive network index cleanup', { tag: '@group2' }, () => {
 
 		const activeNames = [mainPost, targetPost, otherPost];
 		const counts = activeNames.map(
-			(name) => before.find((index) => index.index === name)['docs.count'],
+			(name) => before.find((index) => index.index === name)!['docs.count'],
 		);
 
 		for (const count of counts) {

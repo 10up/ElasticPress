@@ -46,9 +46,17 @@ test.describe('Native subsite sync content', { tag: '@group2' }, () => {
 				return false;
 			}
 
-			const body = await response.json();
-			return body.data?.index_meta?.sync_stack?.some(
-				(item) => item.blog_id === Number(siteId) && item.found_items === 3,
+			const body: {
+				data?: {
+					index_meta?: {
+						sync_stack?: { blog_id?: number; found_items?: number }[];
+					};
+				};
+			} = await response.json();
+			return (
+				body.data?.index_meta?.sync_stack?.some(
+					(item) => item.blog_id === Number(siteId) && item.found_items === 3,
+				) ?? false
 			);
 		});
 		await page.getByRole('button', { name: 'Start sync', exact: true }).click();
