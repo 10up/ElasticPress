@@ -353,4 +353,62 @@ class TestSearch extends BaseTestCase {
 
 		$this->assertSame( $expected, $settings_keys );
 	}
+
+	/**
+	 * Test that posts excluded from search stay excluded when a search falls back to MySQL.
+	 *
+	 * Ordering by `parent` (or `post__in`, etc.) is not supported by Elasticsearch, so these
+	 * searches are run by MySQL. Anyone can add `orderby=parent` to a search URL.
+	 *
+	 * @group search
+	 * @since 5.3.7
+	 */
+	public function test_exclude_from_search_on_mysql_fallback() {
+		ElasticPress\Features::factory()->activate_feature( 'search' );
+		ElasticPress\Features::factory()->setup_features();
+
+		$visible_id  = $this->ep_factory->post->create( [ 'post_title' => 'findme visible' ] );
+		$excluded_id = $this->ep_factory->post->create(
+			[
+				'post_title' => 'findme excluded',
+				'meta_input' => [ 'ep_exclude_from_search' => true ],
+			]
+		);
+
+		ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		// Elasticsearch: excluded.
+		$query = new \WP_Query( [ 's' => 'findme' ] );
+		$this->assertTrue( $query->elasticsearch_success );
+		$this->assertSame( [ $visible_id ], wp_list_pluck( $query->posts, 'ID' ) );
+
+		// MySQL fallback: also excluded.
+		$query = new \WP_Query(
+			[
+				's'       => 'findme',
+				'orderby' => 'parent',
+			]
+		);
+		$this->assertFalse( isset( $query->elasticsearch_success ) );
+		$this->assertSame( [ $visible_id ], wp_list_pluck( $query->posts, 'ID' ) );
+
+		// The argument to skip the exclusion still works on MySQL.
+		$query = new \WP_Query(
+			[
+				's'                        => 'findme',
+				'orderby'                  => 'parent',
+				'ep_skip_search_exclusion' => true,
+			]
+		);
+		$this->assertEqualsCanonicalizing( [ $visible_id, $excluded_id ], wp_list_pluck( $query->posts, 'ID' ) );
+
+		// Queries that are not searches are not changed.
+		$query = new \WP_Query(
+			[
+				'post__in' => [ $visible_id, $excluded_id ],
+				'orderby'  => 'parent',
+			]
+		);
+		$this->assertEqualsCanonicalizing( [ $visible_id, $excluded_id ], wp_list_pluck( $query->posts, 'ID' ) );
+	}
 }
