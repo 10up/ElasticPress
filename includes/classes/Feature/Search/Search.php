@@ -909,6 +909,10 @@ class Search extends Feature {
 			[
 				'default' => 'simple',
 				'key'     => 'synonyms_editor_mode',
+				'options' => [
+					[ 'value' => 'simple' ],
+					[ 'value' => 'advanced' ],
+				],
 				'type'    => 'hidden',
 			],
 		];

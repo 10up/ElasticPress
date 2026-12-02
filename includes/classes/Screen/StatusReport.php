@@ -117,8 +117,8 @@ class StatusReport {
 
 		wp_send_json_success(
 			[
-				'groups'   => $report->get_groups_ajax(),
-				'messages' => $report->get_messages(),
+				'groups'   => $this->prepare_groups( $report->get_groups_ajax() ),
+				'messages' => $this->prepare_messages( $report->get_messages() ),
 			],
 			200
 		);
@@ -190,8 +190,8 @@ class StatusReport {
 				function ( $report ) {
 					return [
 						'actions'      => $report->get_actions(),
-						'groups'       => $report->get_groups(),
-						'messages'     => $report->get_messages(),
+						'groups'       => $this->prepare_groups( $report->get_groups() ),
+						'messages'     => $this->prepare_messages( $report->get_messages() ),
 						'title'        => $report->get_title(),
 						'isAjaxReport' => $report instanceof \ElasticPress\StatusReport\AjaxReport,
 					];
@@ -200,6 +200,51 @@ class StatusReport {
 			);
 		}
 		return $this->formatted_reports;
+	}
+
+	/**
+	 * Prepare the groups of fields of a report to be sent to the browser.
+	 *
+	 * Values are rendered as text. Fields that set `allow_html` are rendered as HTML,
+	 * so their values are passed through `wp_kses_post()`.
+	 *
+	 * @since 5.3.7
+	 * @param array $groups Report groups
+	 * @return array
+	 */
+	protected function prepare_groups( array $groups ): array {
+		foreach ( $groups as $group_key => $group ) {
+			if ( empty( $group['fields'] ) || ! is_array( $group['fields'] ) ) {
+				continue;
+			}
+
+			foreach ( $group['fields'] as $field_key => $field ) {
+				if ( ! empty( $field['allow_html'] ) && isset( $field['value'] ) && is_string( $field['value'] ) ) {
+					$groups[ $group_key ]['fields'][ $field_key ]['value'] = wp_kses_post( $field['value'] );
+				}
+			}
+		}
+
+		return $groups;
+	}
+
+	/**
+	 * Prepare the messages of a report to be sent to the browser.
+	 *
+	 * Messages are rendered as HTML, so they are passed through `wp_kses_post()`.
+	 *
+	 * @since 5.3.7
+	 * @param array $messages Report messages
+	 * @return array
+	 */
+	protected function prepare_messages( array $messages ): array {
+		foreach ( $messages as $key => $message ) {
+			if ( isset( $message['message'] ) && is_string( $message['message'] ) ) {
+				$messages[ $key ]['message'] = wp_kses_post( $message['message'] );
+			}
+		}
+
+		return $messages;
 	}
 
 	/**

@@ -370,8 +370,9 @@ class TestStatusReport extends WP_Ajax_UnitTestCase {
 				'value' => 'test',
 			),
 			'recommended_solution' => array(
-				'label' => 'Recommended Solution',
-				'value' => 'We did not recognize this error. Please consider opening a <a href="https://github.com/10up/ElasticPress/issues/new/choose">GitHub Issue</a> so we can add it to our list of supported errors.',
+				'label'      => 'Recommended Solution',
+				'allow_html' => true,
+				'value'      => 'We did not recognize this error. Please consider opening a <a href="https://github.com/10up/ElasticPress/issues/new/choose">GitHub Issue</a> so we can add it to our list of supported errors.',
 			),
 			'es_req'               => array(
 				'label' => 'Elasticsearch Request',
@@ -721,5 +722,141 @@ class TestStatusReport extends WP_Ajax_UnitTestCase {
 		$report = new \ElasticPress\StatusReport\FailedQueries( new \ElasticPress\QueryLogger() );
 
 		$this->assertSame( 'POST https://user:********@example.com:9200/index/_search', $report->get_groups()[0]['fields']['es_req']['value'] );
+	}
+
+	/**
+	 * Tests that only fields with `allow_html` keep HTML, and that it and the messages pass through wp_kses_post().
+	 *
+	 * @group status-report
+	 */
+	public function test_formatted_reports_sanitize_html() {
+		$payload = '<iframe srcdoc="<script>alert(1)</script>"></iframe><a href="javascript:alert(2)">link</a>';
+
+		$report = new class( $payload ) extends \ElasticPress\StatusReport\Report {
+			/**
+			 * Payload
+			 *
+			 * @var string
+			 */
+			private $payload;
+
+			/**
+			 * Constructor
+			 *
+			 * @param string $payload Payload
+			 */
+			public function __construct( $payload ) {
+				$this->payload = $payload;
+			}
+
+			/**
+			 * Title
+			 *
+			 * @return string
+			 */
+			public function get_title(): string {
+				return 'Test';
+			}
+
+			/**
+			 * Groups
+			 *
+			 * @return array
+			 */
+			public function get_groups(): array {
+				return [
+					[
+						'title'  => 'Group',
+						'fields' => [
+							'text' => [
+								'label' => 'Text',
+								'value' => $this->payload,
+							],
+							'html' => [
+								'label'      => 'HTML',
+								'allow_html' => true,
+								'value'      => '<code>code</code> ' . $this->payload,
+							],
+						],
+					],
+				];
+			}
+
+			/**
+			 * Messages
+			 *
+			 * @return array
+			 */
+			public function get_messages(): array {
+				return [
+					[
+						'type'    => 'warning',
+						'message' => '<strong>Message</strong> ' . $this->payload,
+					],
+				];
+			}
+		};
+
+		add_filter(
+			'ep_status_report_reports',
+			function () use ( $report ) {
+				return [ 'test' => $report ];
+			}
+		);
+
+		$get_formatted_reports = new \ReflectionMethod( StatusReport::class, 'get_formatted_reports' );
+		$get_formatted_reports->setAccessible( true );
+		$formatted = $get_formatted_reports->invoke( new StatusReport() )['test'];
+
+		$fields = $formatted['groups'][0]['fields'];
+
+		// Rendered as text by the React component, so kept as it is.
+		$this->assertSame( $payload, $fields['text']['value'] );
+
+		$this->assertStringContainsString( '<code>code</code>', $fields['html']['value'] );
+		$this->assertStringNotContainsString( '<iframe', $fields['html']['value'] );
+		$this->assertStringNotContainsString( 'javascript:', $fields['html']['value'] );
+
+		$message = $formatted['messages'][0]['message'];
+		$this->assertStringContainsString( '<strong>Message</strong>', $message );
+		$this->assertStringNotContainsString( '<iframe', $message );
+		$this->assertStringNotContainsString( 'javascript:', $message );
+	}
+
+	/**
+	 * Tests that the recommended solution of the Failed Queries report keeps its HTML.
+	 *
+	 * @group status-report
+	 */
+	public function test_failed_queries_recommended_solution_allows_html() {
+		add_filter(
+			'ep_query_logger_logs',
+			function () {
+				return [
+					[
+						'wp_url'      => 'http://example.com/',
+						'es_req'      => 'POST http://example.com/_search',
+						'timestamp'   => time(),
+						'query_time'  => 1,
+						'status_code' => 400,
+						'result'      => [
+							'error' => [
+								'root_cause' => [
+									[
+										'reason' => 'No mapping found for [field] in order to sort on',
+									],
+								],
+							],
+						],
+					],
+				];
+			}
+		);
+
+		$report = new \ElasticPress\StatusReport\FailedQueries( new \ElasticPress\QueryLogger() );
+		$fields = $report->get_groups()[0]['fields'];
+
+		$this->assertTrue( $fields['recommended_solution']['allow_html'] );
+		$this->assertStringContainsString( '<code>', $fields['recommended_solution']['value'] );
 	}
 }

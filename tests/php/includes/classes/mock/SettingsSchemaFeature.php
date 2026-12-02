@@ -96,6 +96,47 @@ class SettingsSchemaFeature extends \ElasticPress\Feature {
 					'label' => 'Test String',
 					'type'  => 'string',
 				],
+				'test-field-group'  => [
+					'key'    => 'test-field-group',
+					'label'  => 'Test Field Group',
+					'type'   => 'field_group',
+					'fields' => [
+						[
+							'key'   => 'test-group-text',
+							'label' => 'Test Group Text',
+							'type'  => 'text',
+						],
+					],
+				],
+				'test-hidden'       => [
+					'default' => 'value',
+					'key'     => 'test-hidden',
+					'type'    => 'hidden',
+				],
+				'test-hidden-enum'  => [
+					'default' => 'one',
+					'key'     => 'test-hidden-enum',
+					'options' => [
+						[ 'value' => 'one' ],
+						[ 'value' => 'two' ],
+					],
+					'type'    => 'hidden',
+				],
+				'test-hidden-int'   => [
+					'default' => '10',
+					'key'     => 'test-hidden-int',
+					'type'    => 'hidden',
+				],
+				'test-hidden-float' => [
+					'default' => 1.5,
+					'key'     => 'test-hidden-float',
+					'type'    => 'hidden',
+				],
+				'test-hidden-bool'  => [
+					'default' => false,
+					'key'     => 'test-hidden-bool',
+					'type'    => 'hidden',
+				],
 			]
 		);
 	}
