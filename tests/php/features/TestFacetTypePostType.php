@@ -209,4 +209,21 @@ class TestFacetTypePostType extends BaseTestCase {
 
 		$this->assertFalse( has_action( 'init', [ $facet_type->block, 'register_block' ] ) );
 	}
+
+	/**
+	 * Test that the block ignores the `isPreview` attribute in saved content
+	 *
+	 * @since 5.3.7
+	 * @group facets
+	 */
+	public function test_block_ignores_is_preview_in_content() {
+		global $wp_query;
+
+		wp_set_current_user( $this->factory->user->create( [ 'role' => 'administrator' ] ) );
+
+		do_blocks( '<!-- wp:elasticpress/facet-post-type {"isPreview":true} /-->' );
+
+		// The preview runs a new query in the global `$wp_query`.
+		$this->assertEmpty( $wp_query->get( 'ep_is_facetable' ) );
+	}
 }
