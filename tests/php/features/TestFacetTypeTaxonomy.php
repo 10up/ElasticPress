@@ -166,6 +166,8 @@ class TestFacetTypeTaxonomy extends BaseTestCase {
 		$facet_feature = Features::factory()->get_registered_feature( 'facets' );
 		$facet_type    = $facet_feature->types['taxonomy'];
 
+		$this->make_taxonomies_facetable( [ 'taxonomy' ] );
+
 		parse_str( 'ep_filter_taxonomy=dolor,amet', $_GET );
 
 		$new_filters = $facet_type->add_query_filters( [] );
@@ -345,6 +347,8 @@ class TestFacetTypeTaxonomy extends BaseTestCase {
 		$facet_feature = Features::factory()->get_registered_feature( 'facets' );
 		$facet_type    = $facet_feature->types['taxonomy'];
 
+		$this->make_taxonomies_facetable( [ 'taxonomy', 'testmyfilterchangedfilter' ] );
+
 		parse_str( 'ep_filter_taxonomy=dolor,amet&ep_filter_testmyfilter=dolor,amet', $_GET );
 
 		$query_filters = $facet_type->add_query_filters( [] );
@@ -374,5 +378,56 @@ class TestFacetTypeTaxonomy extends BaseTestCase {
 		$facet_type = $facet_feature->types['taxonomy'];
 
 		$this->assertFalse( has_action( 'init', [ $facet_type->block, 'register_block' ] ) );
+	}
+
+	/**
+	 * Test that the URL can only filter by taxonomies that can be used as facets.
+	 *
+	 * @since 5.3.7
+	 * @group facets
+	 */
+	public function test_add_query_filters_ignores_taxonomies_that_are_not_facetable() {
+		$facet_feature = Features::factory()->get_registered_feature( 'facets' );
+		$facet_type    = $facet_feature->types['taxonomy'];
+
+		register_taxonomy( 'ep_internal_flag', 'post', [ 'public' => false ] );
+
+		parse_str( 'ep_filter_category=news&ep_filter_ep_internal_flag=legal-review', $_GET );
+
+		$this->assertSame(
+			[
+				[
+					'term' => [
+						'terms.category.slug' => 'news',
+					],
+				],
+			],
+			$facet_type->add_query_filters( [] )
+		);
+
+		// Sites can still make it facetable.
+		$this->make_taxonomies_facetable( [ 'ep_internal_flag' ] );
+
+		$this->assertCount( 2, $facet_type->add_query_filters( [] ) );
+
+		unregister_taxonomy( 'ep_internal_flag' );
+	}
+
+	/**
+	 * Add taxonomies to the list of facetable taxonomies, by name.
+	 *
+	 * @since 5.3.7
+	 * @param string[] $names Taxonomy names.
+	 */
+	protected function make_taxonomies_facetable( array $names ) {
+		add_filter(
+			'ep_facet_include_taxonomies',
+			function ( $taxonomies ) use ( $names ) {
+				foreach ( $names as $name ) {
+					$taxonomies[ $name ] = $name;
+				}
+				return $taxonomies;
+			}
+		);
 	}
 }

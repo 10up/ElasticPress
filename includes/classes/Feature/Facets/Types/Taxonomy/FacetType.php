@@ -134,6 +134,31 @@ class FacetType extends \ElasticPress\Feature\Facets\FacetType {
 	}
 
 	/**
+	 * Get the names of a list of taxonomies, as returned by `get_facetable_taxonomies()`.
+	 *
+	 * The `ep_facet_include_taxonomies` filter can return taxonomy objects or names, keyed by name or not.
+	 *
+	 * @since 5.3.7
+	 * @param array $taxonomies Taxonomies.
+	 * @return string[]
+	 */
+	protected function get_taxonomy_names( array $taxonomies ): array {
+		$names = [];
+
+		foreach ( $taxonomies as $key => $taxonomy ) {
+			if ( is_object( $taxonomy ) && isset( $taxonomy->name ) ) {
+				$names[] = $taxonomy->name;
+			} elseif ( is_string( $taxonomy ) ) {
+				$names[] = $taxonomy;
+			} elseif ( is_string( $key ) ) {
+				$names[] = $key;
+			}
+		}
+
+		return $names;
+	}
+
+	/**
 	 * DEPRECATED. We enable ElasticPress facet on all archive/search queries as well as non-static home pages. There is no way to know
 	 * when a facet widget is used before the main query is executed so we enable EP
 	 * everywhere where a facet widget could be used.
@@ -225,9 +250,16 @@ class FacetType extends \ElasticPress\Feature\Facets\FacetType {
 
 		$match_type = $feature->get_match_type();
 
+		// Only taxonomies that can be used as facets can be filtered by, as these come from the URL.
+		$facetable_taxonomies = $this->get_taxonomy_names( $taxonomies );
+
 		foreach ( $selected_filters['taxonomies'] as $taxonomy => $filter ) {
 
 			$taxonomy_slug = $special_taxonomies[ $taxonomy ] ?? $taxonomy;
+
+			if ( ! in_array( $taxonomy_slug, $facetable_taxonomies, true ) ) {
+				continue;
+			}
 
 			if ( 'any' === $match_type ) {
 				$filters[] = [
