@@ -312,6 +312,41 @@ function get_host() {
 }
 
 /**
+ * Redact the credentials (`user:password@`) in a URL.
+ *
+ * A host can carry the Elasticsearch credentials, e.g. `https://user:password@example.com:9200`.
+ * By default, the user is kept and the password is replaced with a fixed number of asterisks, so
+ * it is still clear that credentials are set (`https://user:********@example.com:9200`). Use that
+ * before showing a host or a request URL. Pass `$remove` to drop the credentials entirely
+ * (`https://example.com:9200`), e.g. before sending the URL to the browser.
+ *
+ * @since 5.3.7
+ * @param string|false $url    URL. Anything other than a string (e.g. `get_host()` returning `false`) is returned as is.
+ * @param bool         $remove Whether to remove the credentials instead of masking the password.
+ * @return string|false
+ */
+function redact_url_credentials( $url, bool $remove = false ) {
+	if ( ! is_string( $url ) || false === strpos( $url, '@' ) ) {
+		return $url;
+	}
+
+	// Everything up to the last `@` before the path, query, or fragment is the user information.
+	return preg_replace_callback(
+		'#^((?:[a-z][a-z0-9+.\-]*:)?//)?([^/?\#]*)@#i',
+		function ( $matches ) use ( $remove ) {
+			if ( $remove ) {
+				return $matches[1];
+			}
+
+			$user_info = explode( ':', $matches[2], 2 );
+
+			return $matches[1] . $user_info[0] . ( isset( $user_info[1] ) ? ':********' : '' ) . '@';
+		},
+		$url
+	);
+}
+
+/**
  * Get a site. Wraps get_site for formatting purposes
  *
  * @param  int $site_id Site/blog id
