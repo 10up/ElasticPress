@@ -628,4 +628,41 @@ class TestElasticsearch extends BaseTestCase {
 
 		$this->assertSame( 0, $elasticsearch->get_total_hits_from_query( $response ) );
 	}
+
+	/**
+	 * Test delete_by_query
+	 *
+	 * @since 5.3.7
+	 * @group elasticsearch
+	 */
+	public function test_delete_by_query() {
+		$indexable = \ElasticPress\Indexables::factory()->get( 'post' );
+
+		$keep_id   = $this->ep_factory->post->create( [ 'post_title' => 'keep me' ] );
+		$delete_id = $this->ep_factory->post->create( [ 'post_title' => 'delete me' ] );
+		\ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		$response = \ElasticPress\Elasticsearch::factory()->delete_by_query(
+			$indexable->get_index_name(),
+			[ 'term' => [ 'post_id' => $delete_id ] ]
+		);
+		\ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		$this->assertSame( 1, $response['deleted'] );
+		$this->assertFalse( $indexable->get( $delete_id ) );
+		$this->assertNotEmpty( $indexable->get( $keep_id ) );
+
+		// In the background, the response has the task ID.
+		$response = \ElasticPress\Elasticsearch::factory()->delete_by_query(
+			$indexable->get_index_name(),
+			[ 'term' => [ 'post_id' => $keep_id ] ],
+			false
+		);
+		$this->assertArrayHasKey( 'task', $response );
+
+		// Failed requests return an error with the status code.
+		$response = \ElasticPress\Elasticsearch::factory()->delete_by_query( 'ep-index-that-does-not-exist', [ 'match_all' => (object) [] ] );
+		$this->assertWPError( $response );
+		$this->assertSame( 404, $response->get_error_data()['status'] );
+	}
 }

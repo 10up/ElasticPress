@@ -616,6 +616,42 @@ class Elasticsearch {
 	}
 
 	/**
+	 * Delete all documents matching a query.
+	 *
+	 * @since 5.3.7
+	 * @param string $index               Index name.
+	 * @param array  $query               Elasticsearch query clause.
+	 * @param bool   $wait_for_completion Whether Elasticsearch should finish the deletion before responding.
+	 *                                    If false, it runs in the background and the response has a task ID.
+	 * @return array|\WP_Error The decoded response, or an error with the HTTP status code (if any) in its data.
+	 */
+	public function delete_by_query( string $index, array $query, bool $wait_for_completion = true ) {
+		$path = $index . '/_delete_by_query?conflicts=proceed&wait_for_completion=' . ( $wait_for_completion ? 'true' : 'false' );
+
+		$request_args = [
+			'method' => 'POST',
+			'body'   => wp_json_encode( [ 'query' => $query ] ),
+		];
+
+		$request = $this->remote_request( $path, $request_args, [], 'delete_by_query' );
+
+		if ( is_wp_error( $request ) ) {
+			return $request;
+		}
+
+		$status = (int) wp_remote_retrieve_response_code( $request );
+		if ( 200 !== $status ) {
+			return new \WP_Error(
+				'ep_delete_by_query_failed',
+				wp_remote_retrieve_body( $request ),
+				[ 'status' => $status ]
+			);
+		}
+
+		return json_decode( wp_remote_retrieve_body( $request ), true );
+	}
+
+	/**
 	 * Add appropriate headers to request
 	 *
 	 * @since 1.4

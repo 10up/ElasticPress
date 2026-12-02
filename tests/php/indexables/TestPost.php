@@ -11209,4 +11209,93 @@ class TestPost extends BaseTestCase {
 		$this->go_to( '/?s=findme&orderby=meta.rating.value' );
 		$this->assertSame( $default_sort, $sort );
 	}
+
+	/**
+	 * Wait for documents to be deleted in the background.
+	 *
+	 * @param int $post_id Post ID.
+	 */
+	protected function wait_for_deletion( int $post_id ) {
+		for ( $i = 0; $i < 20; $i++ ) {
+			ElasticPress\Elasticsearch::factory()->refresh_indices();
+			if ( ! ElasticPress\Indexables::factory()->get( 'post' )->get( $post_id ) ) {
+				return;
+			}
+			usleep( 250000 );
+		}
+	}
+
+	/**
+	 * Tests delete_unindexable_documents
+	 *
+	 * @since 5.3.7
+	 * @group post
+	 */
+	public function test_delete_unindexable_documents() {
+		$indexable = ElasticPress\Indexables::factory()->get( 'post' );
+
+		// Like a feature that indexes drafts.
+		$index_drafts = function ( $statuses ) {
+			$statuses[] = 'draft';
+			return $statuses;
+		};
+		add_filter( 'ep_indexable_post_status', $index_drafts );
+
+		$published_id = $this->ep_factory->post->create();
+		$draft_id     = $this->ep_factory->post->create( [ 'post_status' => 'draft' ] );
+		ElasticPress\Elasticsearch::factory()->refresh_indices();
+		$this->assertNotEmpty( $indexable->get( $draft_id ) );
+
+		// Like deactivating that feature.
+		remove_filter( 'ep_indexable_post_status', $index_drafts );
+
+		$indexable->delete_unindexable_documents();
+		$this->wait_for_deletion( $draft_id );
+
+		$this->assertFalse( $indexable->get( $draft_id ) );
+		$this->assertNotEmpty( $indexable->get( $published_id ) );
+	}
+
+	/**
+	 * Tests that delete_unindexable_documents deletes password-protected posts if Protected Content is not active
+	 *
+	 * @since 5.3.7
+	 * @group post
+	 */
+	public function test_delete_unindexable_documents_with_password() {
+		$indexable = ElasticPress\Indexables::factory()->get( 'post' );
+
+		ElasticPress\Features::factory()->activate_feature( 'protected_content' );
+		ElasticPress\Features::factory()->setup_features();
+
+		$published_id = $this->ep_factory->post->create();
+		$protected_id = $this->ep_factory->post->create( [ 'post_password' => 'test' ] );
+		ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		// Nothing is deleted while Protected Content is active.
+		$indexable->delete_unindexable_documents();
+		usleep( 500000 );
+		ElasticPress\Elasticsearch::factory()->refresh_indices();
+		$this->assertNotEmpty( $indexable->get( $protected_id ) );
+
+		ElasticPress\Features::factory()->deactivate_feature( 'protected_content' );
+
+		$indexable->delete_unindexable_documents();
+		$this->wait_for_deletion( $protected_id );
+
+		$this->assertFalse( $indexable->get( $protected_id ) );
+		$this->assertNotEmpty( $indexable->get( $published_id ) );
+	}
+
+	/**
+	 * Tests the `ep_post_unindexable_documents_query` filter
+	 *
+	 * @since 5.3.7
+	 * @group post
+	 */
+	public function test_delete_unindexable_documents_query_filter() {
+		add_filter( 'ep_post_unindexable_documents_query', '__return_empty_array' );
+
+		$this->assertFalse( ElasticPress\Indexables::factory()->get( 'post' )->delete_unindexable_documents() );
+	}
 }

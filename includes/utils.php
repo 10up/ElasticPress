@@ -1200,3 +1200,77 @@ function get_term_object_ids( array $term_ids, string $taxonomy, int $limit = 0 
 
 	return $object_ids;
 }
+
+/**
+ * Get when an index cleanup that failed should be tried again.
+ *
+ * Cleanups of the index that run in admin requests, like deleting documents left behind by deactivated
+ * features, are tried up to 5 times, waiting longer after each failure: 30 minutes, 2 hours, 12 hours, and 1 day.
+ *
+ * @since 5.3.7
+ * @param int $attempts Number of attempts made so far.
+ * @return int|false Timestamp of the next attempt, or false if the cleanup should not be tried again.
+ */
+function get_index_cleanup_next_attempt( int $attempts ) {
+	$delays = [ 30 * MINUTE_IN_SECONDS, 2 * HOUR_IN_SECONDS, 12 * HOUR_IN_SECONDS, DAY_IN_SECONDS ];
+
+	return isset( $delays[ $attempts - 1 ] ) ? time() + $delays[ $attempts - 1 ] : false;
+}
+
+/**
+ * Get the index cleanups that failed for good, and need a full sync.
+ *
+ * @since 5.3.7
+ * @return array Site IDs, keyed by cleanup.
+ */
+function get_failed_index_cleanups(): array {
+	$failed = get_option( 'ep_failed_index_cleanups', [] );
+
+	return is_array( $failed ) ? $failed : [];
+}
+
+/**
+ * Record that an index cleanup failed for good on a site, and needs a full sync.
+ *
+ * @since 5.3.7
+ * @param string $cleanup Cleanup name.
+ * @param int    $blog_id Site ID.
+ */
+function add_failed_index_cleanup( string $cleanup, int $blog_id ) {
+	$failed = get_failed_index_cleanups();
+
+	$failed[ $cleanup ]   = $failed[ $cleanup ] ?? [];
+	$failed[ $cleanup ][] = $blog_id;
+	$failed[ $cleanup ]   = array_values( array_unique( $failed[ $cleanup ] ) );
+
+	update_option( 'ep_failed_index_cleanups', $failed );
+}
+
+/**
+ * Forget the failed index cleanups of a site, after its posts index was deleted and recreated.
+ *
+ * @since 5.3.7
+ * @param int $blog_id Site ID.
+ */
+function remove_failed_index_cleanups( int $blog_id ) {
+	$failed = get_failed_index_cleanups();
+	if ( empty( $failed ) ) {
+		return;
+	}
+
+	foreach ( $failed as $cleanup => $blog_ids ) {
+		$failed[ $cleanup ] = array_values( array_diff( $blog_ids, [ $blog_id ] ) );
+		if ( empty( $failed[ $cleanup ] ) ) {
+			unset( $failed[ $cleanup ] );
+		}
+	}
+
+	if ( empty( $failed ) ) {
+		delete_option( 'ep_failed_index_cleanups' );
+		// Show the notice again if a cleanup fails in the future.
+		delete_option( 'ep_hide_index_cleanup_failed_notice' );
+		return;
+	}
+
+	update_option( 'ep_failed_index_cleanups', $failed );
+}

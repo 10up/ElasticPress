@@ -51,6 +51,7 @@ class Upgrades {
 			'4.5.0' => [ 'upgrade_4_5_0', 'init' ],
 			'4.7.0' => [ 'upgrade_4_7_0', 'init' ],
 			'5.0.0' => [ 'upgrade_5_0_0', 'init' ],
+			'5.3.7' => [ 'upgrade_5_3_7', 'init' ],
 		];
 
 		array_walk( $routines, [ $this, 'run_upgrade_routine' ] );
@@ -284,6 +285,20 @@ class Upgrades {
 		if ( ! empty( $last_sync ) ) {
 			Utils\delete_option( 'ep_last_index' );
 			Utils\update_option( 'ep_sync_history', [ $last_sync ] );
+		}
+	}
+
+	/**
+	 * Upgrade routine of v5.3.7.
+	 *
+	 * Flag documents left behind by features deactivated before 5.3.7, like drafts indexed by
+	 * Protected Content, to be deleted in the next admin request of a user who can manage ElasticPress.
+	 *
+	 * @see Features::maybe_delete_unindexable_documents()
+	 */
+	public function upgrade_5_3_7() {
+		if ( ! Utils\get_option( 'ep_pending_unindexable_documents_deletion' ) ) {
+			Utils\update_option( 'ep_pending_unindexable_documents_deletion', time() );
 		}
 	}
 
