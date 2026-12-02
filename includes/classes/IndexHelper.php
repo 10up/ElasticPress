@@ -82,6 +82,10 @@ class IndexHelper {
 		 * @param {array} $index_meta Current index meta
 		 * @return {array} New sync arguments
 		 */
+		if ( ! empty( $this->index_meta['site_context'] ) ) {
+			$args = array_merge( $args, $this->index_meta['sync_args'] ?? [] );
+		}
+
 		$this->args = apply_filters( 'ep_sync_args', $args, $this->index_meta );
 
 		if ( false === $this->index_meta ) {
@@ -92,8 +96,41 @@ class IndexHelper {
 		// For the dashboard, this will be called and exit the script until the queue is empty again.
 		$this->flush_messages_queue();
 
+		if ( ! empty( $this->index_meta['site_context'] ) ) {
+			foreach ( $this->index_meta['sync_stack'] as $key => $item ) {
+				if ( isset( $item['found_items'] ) ) {
+					continue;
+				}
+
+				$site_id = $item['blog_id'] ?? $this->index_meta['origin_site_id'];
+
+				if ( get_current_blog_id() === (int) $site_id ) {
+					$this->index_meta['sync_stack'][ $key ] = $this->prepare_sync_item( $item );
+					$this->index_meta['current_sync_item']  = false;
+				}
+
+				$this->output( __( 'Preparing site content for sync…', 'elasticpress' ) );
+				return;
+			}
+		}
+
 		while ( $this->has_items_to_be_processed() ) {
+			$next_site_id = self::get_sync_site_id( $this->index_meta );
+			$needs_site   = ! empty( $this->index_meta['site_context'] ) && get_current_blog_id() !== $next_site_id;
+
+			if ( $needs_site ) {
+				$this->output( __( 'Continuing sync on the next site…', 'elasticpress' ) );
+				return;
+			}
+
 			$this->process_sync_item();
+		}
+
+		$needs_origin = ! empty( $this->index_meta['site_context'] ) && get_current_blog_id() !== $this->index_meta['origin_site_id'];
+
+		if ( $needs_origin ) {
+			$this->output( __( 'Completing the network sync…', 'elasticpress' ) );
+			return;
 		}
 
 		while ( $this->has_network_alias_to_be_created() ) {
@@ -109,9 +146,6 @@ class IndexHelper {
 	 * @since 4.0.0
 	 */
 	protected function build_index_meta() {
-		Utils\update_option( 'ep_last_sync', time() );
-		Utils\delete_option( 'ep_need_upgrade_sync' );
-		Utils\delete_option( 'ep_feature_auto_activated_sync' );
 		delete_transient( 'ep_sync_interrupted' );
 
 		$start_date_time = date_create( 'now', wp_timezone() );
@@ -141,6 +175,17 @@ class IndexHelper {
 			'pagination_method' => $pagination_method,
 			'start'             => true,
 			'sync_stack'        => [],
+			'site_id'           => $this->args['site_id'] ?? null,
+			'site_context'      => ! empty( $this->args['site_context'] ),
+			'origin_site_id'    => get_main_site_id(),
+			'sync_args'         => array_intersect_key( $this->args, array_flip( [ 'include', 'indexables', 'lower_limit_object_id', 'upper_limit_object_id', 'offset', 'post_type', 'put_mapping' ] ) ),
+			'bookkeeping'       => [
+				'complete_scope' => $this->has_complete_sync_scope(),
+				'upgrade'        => Utils\get_option( 'ep_need_upgrade_sync', false ),
+				'feature'        => Utils\get_option( 'ep_feature_auto_activated_sync', false ),
+				'draft_pending'  => (bool) Features::factory()->get_feature_settings_draft(),
+				'has_errors'     => false,
+			],
 			'network_alias'     => [],
 			'start_time'        => microtime( true ),
 			'start_date_time'   => $start_date_time ? $start_date_time->format( DATE_ATOM ) : false,
@@ -157,7 +202,7 @@ class IndexHelper {
 			],
 		];
 
-		$global_indexables     = $this->filter_indexables( Indexables::factory()->get_all( true, true, 'all' ) );
+		$global_indexables     = isset( $this->args['site_id'] ) ? [] : $this->filter_indexables( Indexables::factory()->get_all( true, true, 'all' ) );
 		$non_global_indexables = $this->filter_indexables( Indexables::factory()->get_all( false, true, 'all' ) );
 
 		$is_network_wide = isset( $this->args['network_wide'] ) && ! is_null( $this->args['network_wide'] );
@@ -167,7 +212,9 @@ class IndexHelper {
 				$this->args['network_wide'] = 0;
 			}
 
-			$sites = Utils\get_sites( $this->args['network_wide'], true );
+			$sites = isset( $this->args['site_id'] )
+				? [ Utils\get_site( $this->args['site_id'] ) ]
+				: Utils\get_sites( $this->args['network_wide'], true );
 
 			foreach ( $sites as $site ) {
 				switch_to_blog( $site['blog_id'] );
@@ -185,9 +232,9 @@ class IndexHelper {
 						$this->index_meta['network_alias'][] = $indexable;
 					}
 				}
-			}
 
-			restore_current_blog();
+				restore_current_blog();
+			}
 		} else {
 			foreach ( $non_global_indexables as $indexable ) {
 				$this->add_sync_item_to_stack(
@@ -208,6 +255,7 @@ class IndexHelper {
 			);
 		}
 
+		$this->index_meta['scope']             = $this->get_sync_scope();
 		$this->index_meta['current_sync_item'] = false;
 		/**
 		 * Fires at start of new index
@@ -852,6 +900,15 @@ class IndexHelper {
 		$this->index_meta['current_sync_item'] = null;
 		$this->index_meta['offset']            = 0;
 
+		/**
+		 * Fires when an indexable task completes, in its site's current context.
+		 *
+		 * @hook ep_after_sync_item
+		 * @param {array} $current_sync_item Completed task.
+		 * @param {array} $index_meta Remaining sync metadata.
+		 */
+		do_action( 'ep_after_sync_item', $current_sync_item, $this->index_meta );
+
 		if ( $current_sync_item['failed'] ) {
 			if ( ! empty( $current_sync_item['blog_id'] ) && defined( 'EP_IS_NETWORK' ) && EP_IS_NETWORK ) {
 				$message = sprintf(
@@ -905,6 +962,7 @@ class IndexHelper {
 		$start_time   = $this->index_meta['start_time'];
 		$totals       = $this->index_meta['totals'];
 		$trigger      = $this->index_meta['trigger'];
+		$scope        = $this->index_meta['scope'] ?? null;
 
 		$this->index_meta = null;
 
@@ -921,6 +979,7 @@ class IndexHelper {
 		$totals['is_full_sync'] = $is_full_sync;
 		$totals['method']       = $method;
 		$totals['trigger']      = $trigger;
+		$totals['scope']        = $scope;
 
 		// Final status
 		if ( '' !== $final_status ) {
@@ -970,11 +1029,66 @@ class IndexHelper {
 	}
 
 	/**
+	 * Whether this job requests complete coverage of the installation.
+	 *
+	 * Explicit content restrictions are conservatively treated as partial.
+	 *
+	 * @return bool Whether the job can fulfill installation-wide requirements.
+	 */
+	protected function has_complete_sync_scope(): bool {
+		$is_network         = defined( 'EP_IS_NETWORK' ) && EP_IS_NETWORK;
+		$has_site_limit     = isset( $this->args['network_wide'] ) && is_numeric( $this->args['network_wide'] ) && 0 !== (int) $this->args['network_wide'];
+		$is_partial_network = $is_network && ( ! isset( $this->args['network_wide'] ) || $has_site_limit || isset( $this->args['site_id'] ) );
+
+		if ( $is_partial_network ) {
+			return false;
+		}
+
+		foreach ( [ 'indexables', 'post_type', 'include', 'post-ids', 'offset', 'lower_limit_object_id', 'upper_limit_object_id' ] as $restriction ) {
+			if ( ! empty( $this->args[ $restriction ] ) ) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * Fulfill requirements only after successful, complete coverage.
+	 */
+	protected function complete_sync_bookkeeping(): void {
+		$bookkeeping          = $this->index_meta['bookkeeping'] ?? [];
+		$has_errors           = ! empty( $bookkeeping['has_errors'] ) || ! empty( $this->index_meta['totals']['failed'] );
+		$has_pending_settings = ! empty( $bookkeeping['draft_pending'] ) || Features::factory()->get_feature_settings_draft();
+		$can_fulfill          = ! empty( $bookkeeping['complete_scope'] ) && ! $has_errors && ! $has_pending_settings;
+
+		if ( ! $can_fulfill ) {
+			return;
+		}
+
+		Utils\update_option( 'ep_last_sync', time() );
+
+		$feature = Utils\get_option( 'ep_feature_auto_activated_sync', false );
+
+		if ( $feature && $feature === $bookkeeping['feature'] ) {
+			Utils\delete_option( 'ep_feature_auto_activated_sync' );
+		}
+
+		$upgrade           = Utils\get_option( 'ep_need_upgrade_sync', false );
+		$fulfilled_upgrade = ! empty( $this->index_meta['put_mapping'] ) && $upgrade && $upgrade === $bookkeeping['upgrade'];
+
+		if ( $fulfilled_upgrade ) {
+			Utils\delete_option( 'ep_need_upgrade_sync' );
+		}
+	}
+
+	/**
 	 * Make the necessary clean up after everything was sync'd.
 	 *
 	 * @since 4.0.0
 	 */
 	protected function full_index_complete() {
+		$this->complete_sync_bookkeeping();
 		$this->update_last_index();
 
 		/**
@@ -1017,7 +1131,9 @@ class IndexHelper {
 		$indexes   = [];
 		$indexable = Indexables::factory()->get( array_shift( $this->index_meta['network_alias'] ) );
 
-		$sites = Utils\get_sites( 0, true );
+		$sites = isset( $this->index_meta['site_id'] )
+			? [ Utils\get_site( $this->index_meta['site_id'] ) ]
+			: Utils\get_sites( 0, true );
 
 		foreach ( $sites as $site ) {
 			switch_to_blog( $site['blog_id'] );
@@ -1058,6 +1174,12 @@ class IndexHelper {
 	 * @return void
 	 */
 	protected function output( $message_text, $type = 'info', $context = '', array $stack_traces = [] ) {
+		$is_sync_error = 'error' === $type && isset( $this->index_meta['bookkeeping'] );
+
+		if ( $is_sync_error ) {
+			$this->index_meta['bookkeeping']['has_errors'] = true;
+		}
+
 		if ( $this->index_meta ) {
 			Utils\update_option( 'ep_index_meta', $this->index_meta );
 		} else {
@@ -1243,36 +1365,105 @@ class IndexHelper {
 	}
 
 	/**
+	 * Snapshot the targeted sites and shared content before the queue is consumed.
+	 *
+	 * @return array Sync scope, independent of rebuild mode and final outcome.
+	 */
+	protected function get_sync_scope(): array {
+		$sites  = [];
+		$shared = [];
+
+		foreach ( $this->index_meta['sync_stack'] as $item ) {
+			if ( isset( $item['blog_id'] ) ) {
+				$site_id           = (int) $item['blog_id'];
+				$sites[ $site_id ] = [
+					'id'   => $site_id,
+					'name' => is_multisite() ? get_blog_option( $site_id, 'blogname' ) : get_option( 'blogname' ),
+					'url'  => $item['url'],
+				];
+			} else {
+				$indexable = Indexables::factory()->get( $item['indexable'] );
+				$shared[]  = $indexable->labels['plural'];
+			}
+		}
+
+		return [
+			'sites'  => array_values( $sites ),
+			'shared' => $shared,
+		];
+	}
+
+	/**
 	 * Given an array, create a new sync item and add it to the stack.
 	 *
 	 * @since 4.5.0
 	 * @param array $sync_stack_item The new sync item
 	 */
 	protected function add_sync_item_to_stack( array $sync_stack_item ) {
-		$indexable_slug   = $sync_stack_item['indexable'];
-		$indexable_object = Indexables::factory()->get( $indexable_slug );
-
-		if ( ! $indexable_object ) {
+		if ( ! empty( $this->index_meta['site_context'] ) ) {
+			$this->index_meta['sync_stack'][] = $sync_stack_item;
 			return;
 		}
 
-		$index_exists = in_array( $indexable_object->get_index_name(), $this->index_meta['starting_indices'], true );
+		$sync_stack_item = $this->prepare_sync_item( $sync_stack_item );
 
-		$sync_stack_item['put_mapping'] = ! empty( $this->args['put_mapping'] ) || ! $index_exists;
-
-		if ( ! Indexables::factory()->is_active( $indexable_slug ) ) {
+		if ( ! Indexables::factory()->is_active( $sync_stack_item['indexable'] ) ) {
 			array_unshift( $this->index_meta['sync_stack'], $sync_stack_item );
 			return;
 		}
 
-		// This is needed, because get_objects_to_index() calculates its total based on the current sync item.
-		$this->index_meta['current_sync_item'] = $sync_stack_item;
-
-		$objects_to_index = $this->get_objects_to_index();
-
-		$sync_stack_item['found_items'] = $objects_to_index['total_objects'] ?? 0;
-
 		$this->index_meta['sync_stack'][] = $sync_stack_item;
+	}
+
+	/**
+	 * Initialize a task's mapping and count in its site's runtime.
+	 *
+	 * @param array $item Sync task.
+	 * @return array Prepared task.
+	 */
+	protected function prepare_sync_item( array $item ) {
+		$indexable = Indexables::factory()->get( $item['indexable'] );
+
+		if ( ! $indexable ) {
+			$item['found_items'] = 0;
+			return $item;
+		}
+
+		$index_exists        = in_array( $indexable->get_index_name(), $this->index_meta['starting_indices'], true );
+		$item['put_mapping'] = ! empty( $this->args['put_mapping'] ) || ! $index_exists;
+		$item['found_items'] = 0;
+
+		if ( Indexables::factory()->is_active( $item['indexable'] ) ) {
+			$this->index_meta['current_sync_item'] = $item;
+			$objects                               = $this->get_objects_to_index();
+			$item['found_items']                   = $objects['total_objects'] ?? 0;
+		}
+
+		return $item;
+	}
+
+	/**
+	 * Get the native site context needed by the next dashboard request.
+	 *
+	 * @param array $meta Saved sync metadata.
+	 * @return int Site ID.
+	 */
+	public static function get_sync_site_id( array $meta ) {
+		$origin = (int) ( $meta['origin_site_id'] ?? get_main_site_id() );
+
+		foreach ( $meta['sync_stack'] ?? [] as $item ) {
+			if ( ! isset( $item['found_items'] ) ) {
+				return (int) ( $item['blog_id'] ?? $origin );
+			}
+		}
+
+		$item = $meta['current_sync_item'] ?? false;
+
+		if ( ! $item ) {
+			$item = $meta['sync_stack'][0] ?? [];
+		}
+
+		return (int) ( $item['blog_id'] ?? $origin );
 	}
 
 	/**
@@ -1291,19 +1482,21 @@ class IndexHelper {
 			return;
 		}
 
-		$indexable = Indexables::factory()->get( $current_sync_item['indexable'] );
+		$indexable  = Indexables::factory()->get( $current_sync_item['indexable'] );
+		$blog_id    = $current_sync_item['blog_id'] ?? null;
+		$index_name = $indexable->get_index_name( $blog_id );
 
-		if ( ! in_array( $indexable->get_index_name(), $this->index_meta['starting_indices'], true ) ) {
+		if ( ! in_array( $index_name, $this->index_meta['starting_indices'], true ) ) {
 			return;
 		}
 
-		$indexable->delete_index();
+		$indexable->delete_index( $blog_id );
 
 		$this->output_success(
 			sprintf(
 				/* translators: Index name */
 				esc_html__( 'Index %s deleted', 'elasticpress' ),
-				$indexable->get_index_name()
+				$index_name
 			)
 		);
 	}

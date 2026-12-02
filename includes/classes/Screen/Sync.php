@@ -77,11 +77,18 @@ class Sync {
 			'apiUrl'      => rest_url( 'elasticpress/v1/sync' ),
 			'autoIndex'   => Utils\isset_do_sync_parameter() && ( ! defined( 'EP_DASHBOARD_SYNC' ) || EP_DASHBOARD_SYNC ),
 			'indexMeta'   => Utils\get_indexing_status(),
-			'indexables'  => array_map( fn( $indexable ) => [ $indexable->slug, $indexable->labels['plural'] ], $indexables ),
+			'indexables'  => array_map( fn( $indexable ) => [ $indexable->slug, $indexable->labels['plural'], $indexable->global ], $indexables ),
 			'isEpio'      => Utils\is_epio(),
 			'nonce'       => wp_create_nonce( 'wp_rest' ),
 			'postTypes'   => array_map( fn( $post_type ) => [ $post_type, get_post_type_object( $post_type )->labels->name ], $post_types ),
 			'syncHistory' => $sync_history,
+			'sites'       => is_network_admin() ? array_map(
+				fn( $site ) => [
+					'value' => (string) $site['blog_id'],
+					'label' => get_blog_option( $site['blog_id'], 'blogname' ) . ' (' . $site['domain'] . $site['path'] . ')',
+				],
+				Utils\get_sync_sites()
+			) : null,
 			'syncTrigger' => Utils\isset_do_sync_parameter() ? sanitize_text_field( wp_unslash( $_GET['do_sync'] ) ) : null, // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotValidated
 		];
 
