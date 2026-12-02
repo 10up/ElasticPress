@@ -48,7 +48,7 @@ All notable changes to this project will be documented in this file, per [the Ke
 * Distinct meta keys missing from the Status Report. Props [@felipeelia](https://github.com/felipeelia) via [#PR-10](https://github.com/10up/ElasticPress/pull/PR-10).
 
 ### Security
-* Encode the search term in the Custom Search Results preview request, preventing cross-site request forgery. Props [@felipeelia](https://github.com/felipeelia) via [GHSA-6f8h-pg5c-p4g3](https://github.com/10up/ElasticPress/security/advisories/GHSA-6f8h-pg5c-p4g3).
+* Encode the search term in the Custom Search Results preview request, preventing cross-site request forgery. Props [Santh](https://santh.dev/), [@felipeelia](https://github.com/felipeelia), and [@jeffpaul](https://github.com/jeffpaul) via [GHSA-6f8h-pg5c-p4g3](https://github.com/10up/ElasticPress/security/advisories/GHSA-6f8h-pg5c-p4g3).
 * Improved capability checks in admin request handlers and REST endpoints. Props [@felipeelia](https://github.com/felipeelia) via [#PR-01](https://github.com/10up/ElasticPress/pull/PR-01).
 * Mask credentials included in the Elasticsearch host URL wherever it is displayed. Props [@felipeelia](https://github.com/felipeelia) via [#PR-02](https://github.com/10up/ElasticPress/pull/PR-02).
 * The Sync REST endpoint only accepts its declared parameters. Props [@felipeelia](https://github.com/felipeelia) via [#PR-09](https://github.com/10up/ElasticPress/pull/PR-09).

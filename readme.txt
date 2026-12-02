@@ -118,7 +118,7 @@ __Fixed:__
 
 __Security:__
 
-* Encode the search term in the Custom Search Results preview request, preventing cross-site request forgery. Props [@felipeelia](https://github.com/felipeelia).
+* Encode the search term in the Custom Search Results preview request, preventing cross-site request forgery. Props [Santh](https://santh.dev/), [@felipeelia](https://github.com/felipeelia), and [@jeffpaul](https://github.com/jeffpaul).
 * Improved capability checks in admin request handlers and REST endpoints. Props [@felipeelia](https://github.com/felipeelia).
 * Mask credentials included in the Elasticsearch host URL wherever it is displayed. Props [@felipeelia](https://github.com/felipeelia).
 * The Sync REST endpoint only accepts its declared parameters. Props [@felipeelia](https://github.com/felipeelia).
