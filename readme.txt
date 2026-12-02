@@ -131,6 +131,7 @@ __Developer:__
 
 * Allow the WordPress version checker workflow to open issues. Props [@felipeelia](https://github.com/felipeelia).
 * Fixed flaky Instant Results e2e tests. Props [@felipeelia](https://github.com/felipeelia).
+* Fixed e2e test failures on WordPress latest. Props [@felipeelia](https://github.com/felipeelia).
 * Added a missing security contributor to the credits. Props [@jeffpaul](https://github.com/jeffpaul).
 
 = 5.3.6 - 2026-11-11 =

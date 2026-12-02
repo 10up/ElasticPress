@@ -60,6 +60,7 @@ All notable changes to this project will be documented in this file, per [the Ke
 ### Developer
 * Allow the WordPress version checker workflow to open issues. Props [@felipeelia](https://github.com/felipeelia) via [#4419](https://github.com/10up/ElasticPress/pull/4419).
 * Fixed flaky Instant Results e2e tests. Props [@felipeelia](https://github.com/felipeelia) via [#4425](https://github.com/10up/ElasticPress/pull/4425).
+* Fixed e2e test failures on WordPress latest. Props [@felipeelia](https://github.com/felipeelia) via [#4429](https://github.com/10up/ElasticPress/pull/4429).
 * Added a missing security contributor to the credits. Props [@jeffpaul](https://github.com/jeffpaul) via [#4415](https://github.com/10up/ElasticPress/pull/4415).
 
 ## [5.3.6] - 2026-11-11
