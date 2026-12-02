@@ -13,6 +13,7 @@ use WP_UnitTestCase;
  * Base test class
  */
 class BaseTestCase extends WP_UnitTestCase {
+	use UserHelpers;
 
 	/**
 	 * Helps us keep track of actions that have fired

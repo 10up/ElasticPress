@@ -213,6 +213,10 @@ function maybe_skip_install() {
 		return;
 	}
 
+	if ( ! current_user_can( Utils\get_admin_capability() ) ) {
+		return;
+	}
+
 	if ( ! empty( $_GET['ep-skip-features'] ) ) {
 		$features = \ElasticPress\Features::factory()->registered_features;
 
@@ -377,7 +381,8 @@ function action_wp_ajax_ep_notice_dismiss() {
 		exit;
 	}
 
-	if ( ! current_user_can( Utils\get_capability() ) ) {
+	// Dismissals are saved network-wide when ElasticPress is network activated.
+	if ( ! current_user_can( Utils\get_admin_capability() ) ) {
 		wp_send_json_error();
 		exit;
 	}
@@ -417,13 +422,27 @@ function action_wp_ajax_ep_cancel_index() {
 /**
  * Save individual feature settings
  *
+ * ElasticPress does not use this since 5.0.0 (the `ep_dashboard_nonce` nonce it checks is not created anymore).
+ *
  * @since  2.2
+ * @deprecated 5.3.7 Use the `elasticpress/v1/features` REST API endpoint instead.
  */
 function action_wp_ajax_ep_save_feature() {
+	_doing_it_wrong(
+		__FUNCTION__,
+		esc_html__( 'The ep_save_feature AJAX action is deprecated. Use the elasticpress/v1/features REST API endpoint instead.', 'elasticpress' ),
+		'ElasticPress 5.3.7'
+	);
+
 	$post = wp_unslash( $_POST );
 
 	if ( empty( $post['feature'] ) || empty( $post['settings'] ) || ! check_ajax_referer( 'ep_dashboard_nonce', 'nonce', false ) ) {
 		wp_send_json_error();
+		exit;
+	}
+
+	if ( ! current_user_can( Utils\get_admin_capability() ) ) {
+		wp_send_json_error( null, 403 );
 		exit;
 	}
 
@@ -602,7 +621,7 @@ function action_admin_menu() {
 		return;
 	}
 
-	$capability = ( defined( 'EP_IS_NETWORK' ) && EP_IS_NETWORK ) ? Utils\get_network_capability() : Utils\get_capability();
+	$capability = Utils\get_admin_capability();
 
 	add_menu_page(
 		'ElasticPress',
@@ -896,6 +915,10 @@ function action_wp_ajax_ep_site_admin() {
 
 	if ( - 1 === $blog_id || ! check_ajax_referer( 'epsa', 'nonce', false ) ) {
 		return wp_send_json_error();
+	}
+
+	if ( ! current_user_can( Utils\get_network_capability() ) ) {
+		return wp_send_json_error( null, 403 );
 	}
 
 	/**

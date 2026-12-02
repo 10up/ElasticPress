@@ -95,6 +95,10 @@ class StatusReport {
 			wp_send_json_error( [ 'message' => __( 'Nonce is not present.', 'elasticpress' ) ], 403 );
 		}
 
+		if ( ! current_user_can( Utils\get_admin_capability() ) ) {
+			wp_send_json_error( [ 'message' => __( 'Sorry, you are not allowed to do that.', 'elasticpress' ) ], 403 );
+		}
+
 		if ( empty( $this->formatted_reports ) ) {
 			$this->formatted_reports = $this->get_reports();
 		}
