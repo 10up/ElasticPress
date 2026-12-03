@@ -106,6 +106,20 @@ function get_network_capability( string $context = '' ): string {
 }
 
 /**
+ * Get the WP capability needed to use the ElasticPress admin screens and the settings they manage
+ *
+ * When ElasticPress is network activated, those settings (features, sync, etc.) apply to the whole
+ * network, so the network capability is needed. Otherwise, the site capability.
+ *
+ * @since 5.3.7
+ * @param string $context Context for the capability. Defaults to empty string.
+ * @return string
+ */
+function get_admin_capability( string $context = '' ): string {
+	return ( defined( 'EP_IS_NETWORK' ) && EP_IS_NETWORK ) ? get_network_capability( $context ) : get_capability( $context );
+}
+
+/**
  * Get mapped capabilities for post types
  *
  * @since 4.5.0, 5.1.0 added $context
@@ -295,6 +309,41 @@ function get_host() {
 	 * @return  {string} Host to use
 	 */
 	return apply_filters( 'ep_host', $host );
+}
+
+/**
+ * Redact the credentials (`user:password@`) in a URL.
+ *
+ * A host can carry the Elasticsearch credentials, e.g. `https://user:password@example.com:9200`.
+ * By default, the user is kept and the password is replaced with a fixed number of asterisks, so
+ * it is still clear that credentials are set (`https://user:********@example.com:9200`). Use that
+ * before showing a host or a request URL. Pass `$remove` to drop the credentials entirely
+ * (`https://example.com:9200`), e.g. before sending the URL to the browser.
+ *
+ * @since 5.3.7
+ * @param string|false $url    URL. Anything other than a string (e.g. `get_host()` returning `false`) is returned as is.
+ * @param bool         $remove Whether to remove the credentials instead of masking the password.
+ * @return string|false
+ */
+function redact_url_credentials( $url, bool $remove = false ) {
+	if ( ! is_string( $url ) || false === strpos( $url, '@' ) ) {
+		return $url;
+	}
+
+	// Everything up to the last `@` before the path, query, or fragment is the user information.
+	return preg_replace_callback(
+		'#^((?:[a-z][a-z0-9+.\-]*:)?//)?([^/?\#]*)@#i',
+		function ( $matches ) use ( $remove ) {
+			if ( $remove ) {
+				return $matches[1];
+			}
+
+			$user_info = explode( ':', $matches[2], 2 );
+
+			return $matches[1] . $user_info[0] . ( isset( $user_info[1] ) ? ':********' : '' ) . '@';
+		},
+		$url
+	);
 }
 
 /**
@@ -1150,4 +1199,78 @@ function get_term_object_ids( array $term_ids, string $taxonomy, int $limit = 0 
 	}
 
 	return $object_ids;
+}
+
+/**
+ * Get when an index cleanup that failed should be tried again.
+ *
+ * Cleanups of the index that run in admin requests, like deleting documents left behind by deactivated
+ * features, are tried up to 5 times, waiting longer after each failure: 30 minutes, 2 hours, 12 hours, and 1 day.
+ *
+ * @since 5.3.7
+ * @param int $attempts Number of attempts made so far.
+ * @return int|false Timestamp of the next attempt, or false if the cleanup should not be tried again.
+ */
+function get_index_cleanup_next_attempt( int $attempts ) {
+	$delays = [ 30 * MINUTE_IN_SECONDS, 2 * HOUR_IN_SECONDS, 12 * HOUR_IN_SECONDS, DAY_IN_SECONDS ];
+
+	return isset( $delays[ $attempts - 1 ] ) ? time() + $delays[ $attempts - 1 ] : false;
+}
+
+/**
+ * Get the index cleanups that failed for good, and need a full sync.
+ *
+ * @since 5.3.7
+ * @return array Site IDs, keyed by cleanup.
+ */
+function get_failed_index_cleanups(): array {
+	$failed = get_option( 'ep_failed_index_cleanups', [] );
+
+	return is_array( $failed ) ? $failed : [];
+}
+
+/**
+ * Record that an index cleanup failed for good on a site, and needs a full sync.
+ *
+ * @since 5.3.7
+ * @param string $cleanup Cleanup name.
+ * @param int    $blog_id Site ID.
+ */
+function add_failed_index_cleanup( string $cleanup, int $blog_id ) {
+	$failed = get_failed_index_cleanups();
+
+	$failed[ $cleanup ]   = $failed[ $cleanup ] ?? [];
+	$failed[ $cleanup ][] = $blog_id;
+	$failed[ $cleanup ]   = array_values( array_unique( $failed[ $cleanup ] ) );
+
+	update_option( 'ep_failed_index_cleanups', $failed );
+}
+
+/**
+ * Forget the failed index cleanups of a site, after its posts index was deleted and recreated.
+ *
+ * @since 5.3.7
+ * @param int $blog_id Site ID.
+ */
+function remove_failed_index_cleanups( int $blog_id ) {
+	$failed = get_failed_index_cleanups();
+	if ( empty( $failed ) ) {
+		return;
+	}
+
+	foreach ( $failed as $cleanup => $blog_ids ) {
+		$failed[ $cleanup ] = array_values( array_diff( $blog_ids, [ $blog_id ] ) );
+		if ( empty( $failed[ $cleanup ] ) ) {
+			unset( $failed[ $cleanup ] );
+		}
+	}
+
+	if ( empty( $failed ) ) {
+		delete_option( 'ep_failed_index_cleanups' );
+		// Show the notice again if a cleanup fails in the future.
+		delete_option( 'ep_hide_index_cleanup_failed_notice' );
+		return;
+	}
+
+	update_option( 'ep_failed_index_cleanups', $failed );
 }

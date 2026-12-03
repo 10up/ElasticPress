@@ -8806,6 +8806,35 @@ class TestPost extends BaseTestCase {
 	}
 
 	/**
+	 * Tests the `$filter` parameter of get_all_distinct_values
+	 *
+	 * @since 5.3.7
+	 * @group post
+	 */
+	public function test_get_all_distinct_values_with_filter() {
+		$indexable = \ElasticPress\Indexables::factory()->get( 'post' );
+
+		$this->ep_factory->post->create( [ 'meta_input' => [ 'test_key1' => 'foo' ] ] );
+		$this->ep_factory->post->create(
+			[
+				'post_type'  => 'page',
+				'meta_input' => [ 'test_key1' => 'bar' ],
+			]
+		);
+
+		ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		$distinct_values = $indexable->get_all_distinct_values(
+			'meta.test_key1.raw',
+			10,
+			null,
+			[ 'term' => [ 'post_type.raw' => 'page' ] ]
+		);
+
+		$this->assertSame( [ 'bar' ], $distinct_values );
+	}
+
+	/**
 	 * Tests search term wrapped in html tags.
 	 *
 	 * @group post
@@ -10710,6 +10739,46 @@ class TestPost extends BaseTestCase {
 	}
 
 	/**
+	 * Test that `bulk_index_dynamically` doesn't send the documents of a failed request again
+	 *
+	 * @since 5.3.7
+	 * @group post
+	 */
+	public function test_bulk_index_dynamically_does_not_resend_failed_documents() {
+		// Each document is larger than the default buffer size, so they don't fit in one request
+		$post_ids = $this->ep_factory->post->create_many( 5, [ 'post_content' => str_repeat( 'lorem ipsum ', 50000 ) ] );
+
+		$sent = [];
+		add_filter(
+			'pre_http_request',
+			function ( $preempt, $args, $url ) use ( &$sent ) {
+				if ( ! str_contains( $url, '/_bulk' ) ) {
+					return $preempt;
+				}
+
+				preg_match_all( '/\{"index":\{"_id":(\d+)/', $args['body'], $matches );
+				$sent[] = array_map( 'absint', $matches[1] );
+
+				// Every request fails, until a request sent over and over again would stop
+				return [
+					'body'     => '{}',
+					'response' => [
+						'code'    => count( $sent ) > 10 ? 200 : 503,
+						'message' => '',
+					],
+				];
+			},
+			10,
+			3
+		);
+
+		( new \ElasticPress\Indexable\Post\Post() )->bulk_index_dynamically( $post_ids );
+
+		$this->assertGreaterThan( 1, count( $sent ), 'The documents should take more than one request' );
+		$this->assertSame( $post_ids, array_merge( ...$sent ), 'Each document should be sent once' );
+	}
+
+	/**
 	 * Data provider for the `ep_pre_prepare_documents` test.
 	 *
 	 * @since 5.3.6
@@ -11013,5 +11082,249 @@ class TestPost extends BaseTestCase {
 
 		$query = new \WP_Query( [ 'ep_integrate' => true ] );
 		$this->assertFalse( $query->get( 'cache_results' ) );
+	}
+
+	/**
+	 * Tests that the main query only accepts supported `orderby` values from the URL
+	 *
+	 * Unknown values are sent to Elasticsearch as sort fields, so visitors could sort the results
+	 * they see by indexed fields that are not shown, e.g. `?orderby=meta._stock.long`.
+	 *
+	 * @since 5.3.7
+	 * @group post
+	 */
+	public function test_main_query_only_accepts_supported_request_orderby() {
+		$this->ep_factory->post->create( [ 'post_title' => 'findme' ] );
+		ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		$sort       = null;
+		$other_sort = null;
+		add_filter(
+			'ep_formatted_args',
+			function ( $formatted_args, $args, $query ) use ( &$sort, &$other_sort ) {
+				if ( $query->is_main_query() ) {
+					$sort = $formatted_args['sort'];
+				} else {
+					$other_sort = $formatted_args['sort'];
+				}
+				return $formatted_args;
+			},
+			PHP_INT_MAX,
+			3
+		);
+
+		$default_sort = [ [ '_score' => [ 'order' => 'desc' ] ] ];
+
+		// An indexed field that is not supported: the default order is used.
+		$this->go_to( '/?s=findme&orderby=meta._stock.long' );
+		$this->assertSame( $default_sort, $sort );
+
+		$this->go_to( '/?s=findme&orderby=post_author.login.raw' );
+		$this->assertSame( $default_sort, $sort );
+
+		// Supported values are kept, and unsupported ones are removed from a list.
+		$this->go_to( '/?s=findme&orderby=title' );
+		$this->assertSame( [ [ 'post_title.sortable' => [ 'order' => 'desc' ] ] ], $sort );
+
+		$this->go_to( '/?s=findme&orderby=title+meta._stock.long' );
+		$this->assertSame( [ [ 'post_title.sortable' => [ 'order' => 'desc' ] ] ], $sort );
+
+		$this->go_to( '/?s=findme&orderby[title]=asc&orderby[meta._stock.long]=desc' );
+		$this->assertSame( [ [ 'post_title.sortable' => [ 'order' => 'asc' ] ] ], $sort );
+
+		// Fields allowed with the filter are kept.
+		$allow_stock = function ( $allowed ) {
+			$allowed[] = 'meta._stock.long';
+			return $allowed;
+		};
+		add_filter( 'ep_allowed_request_orderby', $allow_stock );
+
+		$this->go_to( '/?s=findme&orderby=meta._stock.long' );
+		$this->assertSame( [ [ 'meta._stock.long' => [ 'order' => 'desc' ] ] ], $sort );
+
+		remove_filter( 'ep_allowed_request_orderby', $allow_stock );
+
+		// Values set by code are trusted, even in the main query.
+		$set_orderby = function ( $query ) {
+			if ( $query->is_main_query() ) {
+				$query->set( 'orderby', 'meta._stock.long' );
+			}
+		};
+		add_action( 'pre_get_posts', $set_orderby );
+
+		$this->go_to( '/?s=findme' );
+		$this->assertSame( [ [ 'meta._stock.long' => [ 'order' => 'desc' ] ] ], $sort );
+
+		remove_action( 'pre_get_posts', $set_orderby );
+
+		// Other queries are not changed.
+		new \WP_Query(
+			[
+				's'       => 'findme',
+				'orderby' => 'meta._stock.long',
+			]
+		);
+		$this->assertSame( [ [ 'meta._stock.long' => [ 'order' => 'desc' ] ] ], $other_sort );
+	}
+
+	/**
+	 * Tests that the main query accepts `orderby` values from the URL for meta fields visitors can already search or see in facets
+	 *
+	 * @since 5.3.7
+	 * @group post
+	 */
+	public function test_main_query_accepts_request_orderby_for_searchable_and_faceted_meta() {
+		ElasticPress\Features::factory()->activate_feature( 'facets' );
+
+		$this->ep_factory->post->create( [ 'post_title' => 'findme' ] );
+		ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		$sort = null;
+		add_filter(
+			'ep_formatted_args',
+			function ( $formatted_args, $args, $query ) use ( &$sort ) {
+				if ( $query->is_main_query() ) {
+					$sort = $formatted_args['sort'];
+				}
+				return $formatted_args;
+			},
+			PHP_INT_MAX,
+			3
+		);
+
+		$default_sort = [ [ '_score' => [ 'order' => 'desc' ] ] ];
+
+		add_filter(
+			'ep_weighting_configuration',
+			function () {
+				return [
+					'post' => [
+						'meta.rating.value'   => [
+							'enabled' => true,
+							'weight'  => 1,
+						],
+						'meta.internal.value' => [
+							'enabled' => false,
+							'weight'  => 0,
+						],
+					],
+				];
+			}
+		);
+
+		add_filter(
+			'ep_facet_meta_fields',
+			function () {
+				return [ 'color' ];
+			}
+		);
+
+		// Meta fields searchable in the weighting dashboard are kept, with any sortable type.
+		$this->go_to( '/?s=findme&orderby=meta.rating.long' );
+		$this->assertSame( [ [ 'meta.rating.long' => [ 'order' => 'desc' ] ] ], $sort );
+
+		$this->go_to( '/?s=findme&orderby=meta.rating.raw' );
+		$this->assertSame( [ [ 'meta.rating.raw' => [ 'order' => 'desc' ] ] ], $sort );
+
+		// Meta fields used in facets are kept.
+		$this->go_to( '/?s=findme&orderby=meta.color.raw' );
+		$this->assertSame( [ [ 'meta.color.raw' => [ 'order' => 'desc' ] ] ], $sort );
+
+		// Fields added to the weighting dashboard but not searchable are not.
+		$this->go_to( '/?s=findme&orderby=meta.internal.long' );
+		$this->assertSame( $default_sort, $sort );
+
+		// Text fields can't be used to sort.
+		$this->go_to( '/?s=findme&orderby=meta.rating.value' );
+		$this->assertSame( $default_sort, $sort );
+	}
+
+	/**
+	 * Wait for documents to be deleted in the background.
+	 *
+	 * @param int $post_id Post ID.
+	 */
+	protected function wait_for_deletion( int $post_id ) {
+		for ( $i = 0; $i < 20; $i++ ) {
+			ElasticPress\Elasticsearch::factory()->refresh_indices();
+			if ( ! ElasticPress\Indexables::factory()->get( 'post' )->get( $post_id ) ) {
+				return;
+			}
+			usleep( 250000 );
+		}
+	}
+
+	/**
+	 * Tests delete_unindexable_documents
+	 *
+	 * @since 5.3.7
+	 * @group post
+	 */
+	public function test_delete_unindexable_documents() {
+		$indexable = ElasticPress\Indexables::factory()->get( 'post' );
+
+		// Like a feature that indexes drafts.
+		$index_drafts = function ( $statuses ) {
+			$statuses[] = 'draft';
+			return $statuses;
+		};
+		add_filter( 'ep_indexable_post_status', $index_drafts );
+
+		$published_id = $this->ep_factory->post->create();
+		$draft_id     = $this->ep_factory->post->create( [ 'post_status' => 'draft' ] );
+		ElasticPress\Elasticsearch::factory()->refresh_indices();
+		$this->assertNotEmpty( $indexable->get( $draft_id ) );
+
+		// Like deactivating that feature.
+		remove_filter( 'ep_indexable_post_status', $index_drafts );
+
+		$indexable->delete_unindexable_documents();
+		$this->wait_for_deletion( $draft_id );
+
+		$this->assertFalse( $indexable->get( $draft_id ) );
+		$this->assertNotEmpty( $indexable->get( $published_id ) );
+	}
+
+	/**
+	 * Tests that delete_unindexable_documents deletes password-protected posts if Protected Content is not active
+	 *
+	 * @since 5.3.7
+	 * @group post
+	 */
+	public function test_delete_unindexable_documents_with_password() {
+		$indexable = ElasticPress\Indexables::factory()->get( 'post' );
+
+		ElasticPress\Features::factory()->activate_feature( 'protected_content' );
+		ElasticPress\Features::factory()->setup_features();
+
+		$published_id = $this->ep_factory->post->create();
+		$protected_id = $this->ep_factory->post->create( [ 'post_password' => 'test' ] );
+		ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		// Nothing is deleted while Protected Content is active.
+		$indexable->delete_unindexable_documents();
+		usleep( 500000 );
+		ElasticPress\Elasticsearch::factory()->refresh_indices();
+		$this->assertNotEmpty( $indexable->get( $protected_id ) );
+
+		ElasticPress\Features::factory()->deactivate_feature( 'protected_content' );
+
+		$indexable->delete_unindexable_documents();
+		$this->wait_for_deletion( $protected_id );
+
+		$this->assertFalse( $indexable->get( $protected_id ) );
+		$this->assertNotEmpty( $indexable->get( $published_id ) );
+	}
+
+	/**
+	 * Tests the `ep_post_unindexable_documents_query` filter
+	 *
+	 * @since 5.3.7
+	 * @group post
+	 */
+	public function test_delete_unindexable_documents_query_filter() {
+		add_filter( 'ep_post_unindexable_documents_query', '__return_empty_array' );
+
+		$this->assertFalse( ElasticPress\Indexables::factory()->get( 'post' )->delete_unindexable_documents() );
 	}
 }

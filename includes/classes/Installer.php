@@ -116,6 +116,10 @@ class Installer {
 			return;
 		}
 
+		if ( ! current_user_can( Utils\get_admin_capability() ) ) {
+			return;
+		}
+
 		if ( ! isset( $_POST['features'] ) || ! is_array( $_POST['features'] ) ) {
 			return;
 		}

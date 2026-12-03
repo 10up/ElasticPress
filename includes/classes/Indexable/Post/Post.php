@@ -201,6 +201,9 @@ class Post extends Indexable {
 			]
 		);
 
+		// In the same order every time: later batches already have ep_indexing_last_processed_object_id
+		ksort( $normalized_query_args );
+
 		$cache_key = md5( get_current_blog_id() . wp_json_encode( $normalized_query_args ) );
 
 		if ( ! isset( $object_counts[ $cache_key ] ) ) {
@@ -302,6 +305,65 @@ class Post extends Indexable {
 		 * @return  {array} New post statuses
 		 */
 		return apply_filters( 'ep_indexable_post_status', array( 'publish' ) );
+	}
+
+	/**
+	 * Delete documents of the current site that would not be indexed anymore.
+	 *
+	 * That includes posts of post types or statuses that are not indexable, and password-protected
+	 * posts if Protected Content is not active. They are left behind when features that index them,
+	 * like Protected Content, are deactivated. The deletion runs in the background in Elasticsearch.
+	 *
+	 * @since 5.3.7
+	 * @return array|false|\WP_Error Elasticsearch response, false if skipped, or an error if the request failed.
+	 */
+	public function delete_unindexable_documents() {
+		$should = [
+			[
+				'bool' => [
+					'must_not' => [
+						[ 'terms' => [ 'post_type.raw' => array_values( (array) $this->get_indexable_post_types() ) ] ],
+					],
+				],
+			],
+			[
+				'bool' => [
+					'must_not' => [
+						[ 'terms' => [ 'post_status' => array_values( (array) $this->get_indexable_post_status() ) ] ],
+					],
+				],
+			],
+		];
+
+		// Only Protected Content indexes the `post_password` field.
+		$protected_content = \ElasticPress\Features::factory()->get_registered_feature( 'protected_content' );
+		if ( ! $protected_content || ! $protected_content->is_active() ) {
+			$should[] = [ 'exists' => [ 'field' => 'post_password' ] ];
+		}
+
+		$query = [
+			'bool' => [
+				'should'               => $should,
+				'minimum_should_match' => 1,
+			],
+		];
+
+		/**
+		 * Filter the query of the documents deleted because they would not be indexed anymore.
+		 *
+		 * Return an empty value to skip the deletion.
+		 *
+		 * @since 5.3.7
+		 * @hook ep_post_unindexable_documents_query
+		 * @param {array} $query Elasticsearch query.
+		 * @return {array} New query.
+		 */
+		$query = apply_filters( 'ep_post_unindexable_documents_query', $query );
+		if ( empty( $query ) ) {
+			return false;
+		}
+
+		return Elasticsearch::factory()->delete_by_query( $this->get_index_name(), $query, false );
 	}
 
 	/**
@@ -938,6 +1000,7 @@ class Post extends Indexable {
 
 		$formatted_args = $this->maybe_set_search_fields( $formatted_args, $args );
 		$formatted_args = $this->maybe_set_fields( $formatted_args, $args );
+		$args           = $this->remove_unsupported_request_orderby( $args, $wp_query );
 		$formatted_args = $this->maybe_orderby( $formatted_args, $args );
 		$formatted_args = $this->maybe_add_sticky_posts( $formatted_args, $args );
 		$formatted_args = $this->maybe_set_aggs( $formatted_args, $args, $filters );
@@ -1226,6 +1289,168 @@ class Post extends Indexable {
 		}
 
 		return $sort;
+	}
+
+	/**
+	 * Remove the `orderby` values that came from the request and are not supported.
+	 *
+	 * Unknown `orderby` values are sent to Elasticsearch as sort fields (see `parse_orderby_meta_fields()`),
+	 * which lets code sort by any indexed field, e.g. `meta.my_key.long`. `orderby` is a public query var,
+	 * though, so visitors could sort the results they see by fields that are indexed but not shown, e.g.
+	 * `?orderby=meta._stock.long`. For the main query outside the admin, an `orderby` that is still the
+	 * value from the URL (not changed by code) only keeps the values WordPress supports, the meta fields
+	 * visitors can already search or see in facets (see `get_request_sortable_meta_fields()`), and the ones
+	 * allowed by the `ep_allowed_request_orderby` filter. If none is left, the default order is used.
+	 *
+	 * @since 5.3.7
+	 * @param array     $args     WP_Query args.
+	 * @param \WP_Query $wp_query WP_Query object.
+	 * @return array
+	 */
+	protected function remove_unsupported_request_orderby( $args, $wp_query ) {
+		global $wp;
+
+		if ( empty( $args['orderby'] ) || ! $wp_query instanceof \WP_Query || ! $wp_query->is_main_query() || is_admin() ) {
+			return $args;
+		}
+
+		// Only check the value that came from the URL. If code changed it, it is trusted as before.
+		$request_orderby = ( $wp instanceof \WP && isset( $wp->query_vars['orderby'] ) ) ? $wp->query_vars['orderby'] : null;
+		if ( null === $request_orderby || $request_orderby !== $args['orderby'] ) {
+			return $args;
+		}
+
+		// The values `WP_Query::parse_orderby()` supports.
+		$allowed = [
+			'none',
+			'name',
+			'author',
+			'date',
+			'title',
+			'modified',
+			'menu_order',
+			'parent',
+			'ID',
+			'rand',
+			'relevance',
+			'comment_count',
+			'type',
+			'post_name',
+			'post_author',
+			'post_date',
+			'post_title',
+			'post_modified',
+			'post_parent',
+			'post_type',
+			'post__in',
+			'post_name__in',
+			'post_parent__in',
+			'meta_value',
+			'meta_value_num',
+		];
+
+		// Like WordPress, also allow the meta key and the named meta_query clauses set by code.
+		if ( ! empty( $args['meta_key'] ) ) {
+			$allowed[] = $args['meta_key'];
+		}
+
+		if ( ! empty( $args['meta_query'] ) && is_array( $args['meta_query'] ) ) {
+			$allowed = array_merge( $allowed, array_filter( array_keys( $args['meta_query'] ), 'is_string' ) );
+		}
+
+		$orderbys = $this->get_orderby_array( $args['orderby'] );
+
+		// Only look for the meta fields if the URL asks for one, as finding the facet fields is not free.
+		foreach ( $orderbys as $key => $value ) {
+			$orderby = is_string( $key ) ? $key : $value;
+
+			if ( is_string( $orderby ) && 0 === strpos( $orderby, 'meta.' ) ) {
+				$allowed = array_merge( $allowed, $this->get_request_sortable_meta_fields() );
+				break;
+			}
+		}
+
+		/**
+		 * Filter the `orderby` values accepted from the URL in the main query.
+		 *
+		 * Unknown `orderby` values are used by ElasticPress as Elasticsearch sort fields. To let visitors
+		 * sort by an indexed field through the URL, e.g. `?orderby=meta.rating.long`, add it here.
+		 *
+		 * @since 5.3.7
+		 * @hook ep_allowed_request_orderby
+		 * @param {array}    $allowed  Allowed `orderby` values.
+		 * @param {array}    $args     WP_Query args.
+		 * @param {WP_Query} $wp_query WP_Query object.
+		 * @return {array} New allowed values
+		 */
+		$allowed = (array) apply_filters( 'ep_allowed_request_orderby', $allowed, $args, $wp_query );
+
+		$is_allowed = function ( $orderby ) use ( $allowed ) {
+			return in_array( $orderby, $allowed, true ) || preg_match( '/^rand\(\d+\)$/i', $orderby );
+		};
+
+		$kept = [];
+
+		foreach ( $orderbys as $key => $value ) {
+			$orderby = is_string( $key ) ? $key : $value;
+
+			if ( is_string( $orderby ) && $is_allowed( $orderby ) ) {
+				$kept[ $key ] = $value;
+			}
+		}
+
+		if ( empty( $kept ) ) {
+			unset( $args['orderby'] );
+		} elseif ( is_array( $args['orderby'] ) ) {
+			$args['orderby'] = $kept;
+		} else {
+			$args['orderby'] = implode( ' ', $kept );
+		}
+
+		return $args;
+	}
+
+	/**
+	 * Get the meta fields visitors can sort by through the URL.
+	 *
+	 * These are the meta fields made searchable in the weighting dashboard and the ones used in Meta and Meta Range
+	 * facets. Visitors can already find their values by searching, or see them in the facets.
+	 *
+	 * @since 5.3.7
+	 * @return string[] Fields, e.g. `meta.rating.long`
+	 */
+	protected function get_request_sortable_meta_fields(): array {
+		$meta_keys = [];
+
+		$search = \ElasticPress\Features::factory()->get_registered_feature( 'search' );
+		if ( $search && $search->is_active() && ! empty( $search->weighting ) ) {
+			foreach ( (array) $search->weighting->get_weighting_configuration() as $fields ) {
+				foreach ( (array) $fields as $field => $settings ) {
+					if ( ! empty( $settings['enabled'] ) && preg_match( '/^meta\.(.+)\.value$/', (string) $field, $matches ) ) {
+						$meta_keys[] = $matches[1];
+					}
+				}
+			}
+		}
+
+		$facets = \ElasticPress\Features::factory()->get_registered_feature( 'facets' );
+		if ( $facets && $facets->is_active() ) {
+			foreach ( [ 'meta', 'meta-range' ] as $type ) {
+				if ( isset( $facets->types[ $type ] ) ) {
+					$meta_keys = array_merge( $meta_keys, (array) $facets->types[ $type ]->get_facets_meta_fields() );
+				}
+			}
+		}
+
+		$fields = [];
+		foreach ( array_unique( $meta_keys ) as $meta_key ) {
+			// Text fields (`.value`) can't be used to sort.
+			foreach ( [ 'raw', 'long', 'double', 'boolean', 'date', 'datetime', 'time' ] as $type ) {
+				$fields[] = "meta.{$meta_key}.{$type}";
+			}
+		}
+
+		return $fields;
 	}
 
 	/**

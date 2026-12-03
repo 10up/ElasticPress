@@ -16,6 +16,7 @@ use ElasticPress\Utils;
  * Test the Status Report class
  */
 class TestStatusReport extends WP_Ajax_UnitTestCase {
+	use UserHelpers;
 
 	/**
 	 * Test the default behavior of the get_reports method
@@ -369,8 +370,9 @@ class TestStatusReport extends WP_Ajax_UnitTestCase {
 				'value' => 'test',
 			),
 			'recommended_solution' => array(
-				'label' => 'Recommended Solution',
-				'value' => 'We did not recognize this error. Please consider opening a <a href="https://github.com/10up/ElasticPress/issues/new/choose">GitHub Issue</a> so we can add it to our list of supported errors.',
+				'label'      => 'Recommended Solution',
+				'allow_html' => true,
+				'value'      => 'We did not recognize this error. Please consider opening a <a href="https://github.com/10up/ElasticPress/issues/new/choose">GitHub Issue</a> so we can add it to our list of supported errors.',
 			),
 			'es_req'               => array(
 				'label' => 'Elasticsearch Request',
@@ -585,6 +587,8 @@ class TestStatusReport extends WP_Ajax_UnitTestCase {
 	public function test_not_instance_of_ajax_report() {
 		add_action( 'wp_ajax_ep_load_groups', [ new StatusReport(), 'action_wp_ajax_ep_load_groups' ] );
 
+		$this->log_in_as_admin();
+
 		$_POST['ep-status-report-nonce'] = wp_create_nonce( 'ep-status-report-nonce' );
 		$_POST['report']                 = 'indices';
 
@@ -605,6 +609,8 @@ class TestStatusReport extends WP_Ajax_UnitTestCase {
 	 */
 	public function test_report_not_found_ajax_report() {
 		add_action( 'wp_ajax_ep_load_groups', [ new StatusReport(), 'action_wp_ajax_ep_load_groups' ] );
+
+		$this->log_in_as_admin();
 
 		$_POST['ep-status-report-nonce'] = wp_create_nonce( 'ep-status-report-nonce' );
 		$_POST['report']                 = 'not-valid';
@@ -627,6 +633,8 @@ class TestStatusReport extends WP_Ajax_UnitTestCase {
 	public function test_valid_report_ajax_report() {
 		add_action( 'wp_ajax_ep_load_groups', [ new StatusReport(), 'action_wp_ajax_ep_load_groups' ] );
 
+		$this->log_in_as_admin();
+
 		$_POST['ep-status-report-nonce'] = wp_create_nonce( 'ep-status-report-nonce' );
 		$_POST['report']                 = 'indexable';
 
@@ -638,5 +646,217 @@ class TestStatusReport extends WP_Ajax_UnitTestCase {
 			$this->assertArrayHasKey( 'messages', $response['data'] );
 			return;
 		}
+	}
+
+	/**
+	 * Test ajax report handler with a user without the capability.
+	 *
+	 * @group status-report
+	 * @since 5.3.7
+	 */
+	public function test_ajax_report_requires_capability() {
+		add_action( 'wp_ajax_ep_load_groups', [ new StatusReport(), 'action_wp_ajax_ep_load_groups' ] );
+
+		wp_set_current_user( $this->factory->user->create( [ 'role' => 'editor' ] ) );
+
+		$_POST['ep-status-report-nonce'] = wp_create_nonce( 'ep-status-report-nonce' );
+		$_POST['report']                 = 'indexable';
+
+		try {
+			$this->_handleAjax( 'ep_load_groups' );
+		} catch ( \WPAjaxDieContinueException $e ) {
+			unset( $e );
+		}
+
+		$response = json_decode( $this->_last_response, true );
+
+		$this->assertFalse( $response['success'] );
+		$this->assertSame( 'Sorry, you are not allowed to do that.', $response['data']['message'] );
+	}
+
+	/**
+	 * Tests that the ElasticPress report masks the password of the host credentials.
+	 *
+	 * @group status-report
+	 * @since 5.3.7
+	 */
+	public function test_elasticpress_report_masks_host_credentials() {
+		$set_host = function () {
+			return 'https://user:secret@example.com:9200';
+		};
+		add_filter( 'ep_host', $set_host );
+
+		$report = new \ElasticPress\StatusReport\ElasticPress();
+
+		$this->assertSame( 'https://user:********@example.com:9200', $report->get_groups()[0]['fields']['host']['value'] );
+
+		remove_filter( 'ep_host', $set_host );
+	}
+
+	/**
+	 * Tests that the Failed Queries report masks the password of host credentials kept in older logs.
+	 *
+	 * @group status-report
+	 * @since 5.3.7
+	 */
+	public function test_failed_queries_report_masks_host_credentials() {
+		add_filter(
+			'ep_query_logger_logs',
+			function () {
+				return [
+					[
+						'wp_url'      => 'http://example.org/',
+						'es_req'      => 'POST https://user:secret@example.com:9200/index/_search',
+						'request_id'  => '',
+						'timestamp'   => time(),
+						'query_time'  => 1,
+						'wp_args'     => [],
+						'status_code' => 400,
+						'body'        => '{}',
+						'result'      => [],
+					],
+				];
+			}
+		);
+
+		$report = new \ElasticPress\StatusReport\FailedQueries( new \ElasticPress\QueryLogger() );
+
+		$this->assertSame( 'POST https://user:********@example.com:9200/index/_search', $report->get_groups()[0]['fields']['es_req']['value'] );
+	}
+
+	/**
+	 * Tests that only fields with `allow_html` keep HTML, and that it and the messages pass through wp_kses_post().
+	 *
+	 * @group status-report
+	 */
+	public function test_formatted_reports_sanitize_html() {
+		$payload = '<iframe srcdoc="<script>alert(1)</script>"></iframe><a href="javascript:alert(2)">link</a>';
+
+		$report = new class( $payload ) extends \ElasticPress\StatusReport\Report {
+			/**
+			 * Payload
+			 *
+			 * @var string
+			 */
+			private $payload;
+
+			/**
+			 * Constructor
+			 *
+			 * @param string $payload Payload
+			 */
+			public function __construct( $payload ) {
+				$this->payload = $payload;
+			}
+
+			/**
+			 * Title
+			 *
+			 * @return string
+			 */
+			public function get_title(): string {
+				return 'Test';
+			}
+
+			/**
+			 * Groups
+			 *
+			 * @return array
+			 */
+			public function get_groups(): array {
+				return [
+					[
+						'title'  => 'Group',
+						'fields' => [
+							'text' => [
+								'label' => 'Text',
+								'value' => $this->payload,
+							],
+							'html' => [
+								'label'      => 'HTML',
+								'allow_html' => true,
+								'value'      => '<code>code</code> ' . $this->payload,
+							],
+						],
+					],
+				];
+			}
+
+			/**
+			 * Messages
+			 *
+			 * @return array
+			 */
+			public function get_messages(): array {
+				return [
+					[
+						'type'    => 'warning',
+						'message' => '<strong>Message</strong> ' . $this->payload,
+					],
+				];
+			}
+		};
+
+		add_filter(
+			'ep_status_report_reports',
+			function () use ( $report ) {
+				return [ 'test' => $report ];
+			}
+		);
+
+		$get_formatted_reports = new \ReflectionMethod( StatusReport::class, 'get_formatted_reports' );
+		$get_formatted_reports->setAccessible( true );
+		$formatted = $get_formatted_reports->invoke( new StatusReport() )['test'];
+
+		$fields = $formatted['groups'][0]['fields'];
+
+		// Rendered as text by the React component, so kept as it is.
+		$this->assertSame( $payload, $fields['text']['value'] );
+
+		$this->assertStringContainsString( '<code>code</code>', $fields['html']['value'] );
+		$this->assertStringNotContainsString( '<iframe', $fields['html']['value'] );
+		$this->assertStringNotContainsString( 'javascript:', $fields['html']['value'] );
+
+		$message = $formatted['messages'][0]['message'];
+		$this->assertStringContainsString( '<strong>Message</strong>', $message );
+		$this->assertStringNotContainsString( '<iframe', $message );
+		$this->assertStringNotContainsString( 'javascript:', $message );
+	}
+
+	/**
+	 * Tests that the recommended solution of the Failed Queries report keeps its HTML.
+	 *
+	 * @group status-report
+	 */
+	public function test_failed_queries_recommended_solution_allows_html() {
+		add_filter(
+			'ep_query_logger_logs',
+			function () {
+				return [
+					[
+						'wp_url'      => 'http://example.com/',
+						'es_req'      => 'POST http://example.com/_search',
+						'timestamp'   => time(),
+						'query_time'  => 1,
+						'status_code' => 400,
+						'result'      => [
+							'error' => [
+								'root_cause' => [
+									[
+										'reason' => 'No mapping found for [field] in order to sort on',
+									],
+								],
+							],
+						],
+					],
+				];
+			}
+		);
+
+		$report = new \ElasticPress\StatusReport\FailedQueries( new \ElasticPress\QueryLogger() );
+		$fields = $report->get_groups()[0]['fields'];
+
+		$this->assertTrue( $fields['recommended_solution']['allow_html'] );
+		$this->assertStringContainsString( '<code>', $fields['recommended_solution']['value'] );
 	}
 }

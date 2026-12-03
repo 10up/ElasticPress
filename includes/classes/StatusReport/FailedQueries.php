@@ -77,8 +77,9 @@ class FailedQueries extends Report {
 					'value' => esc_html( $error ),
 				],
 				'recommended_solution' => [
-					'label' => __( 'Recommended Solution', 'elasticpress' ),
-					'value' => $solution,
+					'label'      => __( 'Recommended Solution', 'elasticpress' ),
+					'allow_html' => true,
+					'value'      => $solution,
 				],
 			];
 
@@ -88,7 +89,15 @@ class FailedQueries extends Report {
 					continue;
 				}
 
-				// Strings not starting with `{` are rendered as HTML, so they need escaping
+				// Logs saved before 5.3.7 can have the host credentials in the request URL (`METHOD URL`).
+				if ( 'es_req' === $field && is_string( $value ) ) {
+					$request = explode( ' ', $value, 2 );
+					$value   = isset( $request[1] ) ?
+						$request[0] . ' ' . Utils\redact_url_credentials( $request[1] ) :
+						Utils\redact_url_credentials( $value );
+				}
+
+				// Strings not starting with `{` were rendered as HTML before 5.3.7. They are now rendered as text, but kept escaped for custom renderers
 				if ( is_string( $value ) && 0 !== strpos( $value, '{' ) ) {
 					$value = esc_html( $value );
 				}

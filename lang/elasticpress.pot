@@ -2,14 +2,14 @@
 # This file is distributed under the GPL v2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: ElasticPress 5.3.6\n"
+"Project-Id-Version: ElasticPress 5.3.7\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/elasticpress\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-11T13:59:33+00:00\n"
+"POT-Creation-Date: 2026-12-02T14:21:10+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: elasticpress\n"
@@ -92,139 +92,149 @@ msgstr ""
 msgid "The ep_admin_bar_status_and_summary filter must return an array with the status and summary keys."
 msgstr ""
 
-#: includes/classes/AdminNotices.php:120
+#: includes/classes/AdminNotices.php:121
 msgid "Autosuggest feature is enabled. If documents feature is enabled, your media will also become searchable in the frontend."
 msgstr ""
 
 #. translators: Feature name
-#: includes/classes/AdminNotices.php:185
+#: includes/classes/AdminNotices.php:186
 #, php-format
 msgid "Dashboard sync is disabled. The ElasticPress %s feature has been auto-activated! You will need to reindex using WP-CLI for it to work."
 msgstr ""
 
 #. translators: 1. Feature name; 2: Sync page URL
-#: includes/classes/AdminNotices.php:191
+#: includes/classes/AdminNotices.php:192
 #, php-format
 msgid "The ElasticPress %1$s feature has been auto-activated! You will need to <a href=\"%2$s\">run a sync</a> for it to work."
 msgstr ""
 
-#: includes/classes/AdminNotices.php:252
+#: includes/classes/AdminNotices.php:253
 msgid "Dashboard sync is disabled. The new version of ElasticPress requires that you delete all data and start a fresh sync using WP-CLI."
 msgstr ""
 
 #. translators: Sync Page URL
-#: includes/classes/AdminNotices.php:256
+#: includes/classes/AdminNotices.php:257
 #, php-format
 msgid "The new version of ElasticPress requires that you <a href=\"%s\">delete all data and start a fresh sync</a>."
 msgstr ""
 
-#: includes/classes/AdminNotices.php:261
+#: includes/classes/AdminNotices.php:262
 msgid "Please note that some ElasticPress functionality may be impaired and/or content may not be searchable until the full sync has been performed."
 msgstr ""
 
-#: includes/classes/AdminNotices.php:316
+#: includes/classes/AdminNotices.php:317
 msgid "Dashboard sync is disabled, but ElasticPress is almost ready to go. Trigger a sync from WP-CLI."
 msgstr ""
 
 #. translators: Sync Page URL
-#: includes/classes/AdminNotices.php:320
+#: includes/classes/AdminNotices.php:321
 #, php-format
 msgid "ElasticPress is almost ready to go. You just need to <a href=\"%s\">sync your content</a>."
 msgstr ""
 
 #. translators: Sync Page URL
-#: includes/classes/AdminNotices.php:372
+#: includes/classes/AdminNotices.php:373
 #, php-format
 msgid "ElasticPress is almost ready to go. You just need to <a href=\"%s\">enter your settings</a>."
 msgstr ""
 
 #. translators: 1. Current Elasticsearch version; 2. Minimum required ES version
-#: includes/classes/AdminNotices.php:429
+#: includes/classes/AdminNotices.php:430
 #, php-format
 msgid "Your Elasticsearch version %1$s is below the minimum required Elasticsearch version %2$s. ElasticPress may or may not work properly."
 msgstr ""
 
 #. translators: 1. Current Elasticsearch version; 2. Maximum supported ES version
-#: includes/classes/AdminNotices.php:481
+#: includes/classes/AdminNotices.php:482
 #, php-format
 msgid "Your Elasticsearch version %1$s is above the maximum required Elasticsearch version %2$s. ElasticPress may or may not work properly."
 msgstr ""
 
 #. translators: Document page URL
-#: includes/classes/AdminNotices.php:525
+#: includes/classes/AdminNotices.php:526
 #, php-format
 msgid "Your server software is not supported. To learn more about server compatibility please <a href=\"%s\">visit our documentation</a>."
 msgstr ""
 
 #. translators: 1. Current URL with retry parameter; 2. Settings Page URL
-#: includes/classes/AdminNotices.php:593
+#: includes/classes/AdminNotices.php:594
 #, php-format
 msgid "There is a problem with connecting to your Elasticsearch host. ElasticPress can <a href=\"%1$s\">try your host again</a>, or you may need to <a href=\"%2$s\">change your settings</a>."
 msgstr ""
 
 #. translators: Response Code Number
-#: includes/classes/AdminNotices.php:601
+#: includes/classes/AdminNotices.php:602
 #, php-format
 msgid "Response Code: %s"
 msgstr ""
 
 #. translators: Response Code Message
-#: includes/classes/AdminNotices.php:606
+#: includes/classes/AdminNotices.php:607
 #, php-format
 msgid "Response error: %s"
 msgstr ""
 
 #. translators: 1. <em>; 2. </em>
-#: includes/classes/AdminNotices.php:668
+#: includes/classes/AdminNotices.php:669
 #, php-format
 msgid "It seems the mapping data in your index does not match the Elasticsearch version used. We recommend to reindex your content using the sync button on the top of the screen or through wp-cli by adding the %1$s--setup%2$s flag"
 msgstr ""
 
 #. translators: 1. Current mapping file; 2. Mapping file that should be used
-#: includes/classes/AdminNotices.php:675
+#: includes/classes/AdminNotices.php:676
 #, php-format
 msgid "Current mapping: %1$s. Expected mapping: %2$s"
 msgstr ""
 
 #. translators: Index Health URL
-#: includes/classes/AdminNotices.php:732
+#: includes/classes/AdminNotices.php:733
 #, php-format
 msgid "It looks like one or more of your indices are running on a single node. While this won't prevent you from using ElasticPress, depending on your site's specific needs this can represent a performance issue. Please check the <a href=\"%s\">Index Health</a> page where you can check the health of all of your indices."
 msgstr ""
 
+#: includes/classes/AdminNotices.php:769
+msgid "ElasticPress could not remove outdated data from the Elasticsearch index. Dashboard sync is disabled, so please delete all data and start a fresh sync using WP-CLI."
+msgstr ""
+
+#. translators: Sync Page URL
+#: includes/classes/AdminNotices.php:773
+#, php-format
+msgid "ElasticPress could not remove outdated data from the Elasticsearch index. Please <a href=\"%s\">delete all data and start a fresh sync</a>."
+msgstr ""
+
 #. translators: Elasticsearch or ElasticPress.io; 2. Link to article; 3. Link to article
-#: includes/classes/AdminNotices.php:788
+#: includes/classes/AdminNotices.php:834
 #, php-format
 msgid "Your website content has more public custom fields than %1$s is able to store. Check our articles about <a href=\"%2$s\">Elasticsearch field limitations</a> and <a href=\"%3$s\">how to index just the custom fields you need</a> before trying to sync."
 msgstr ""
 
-#: includes/classes/AdminNotices.php:789
-#: includes/classes/AdminNotices.php:805
+#: includes/classes/AdminNotices.php:835
+#: includes/classes/AdminNotices.php:851
 #: includes/classes/ElasticsearchErrorInterpreter.php:93
 #: includes/classes/StatusReport/ElasticPressIo.php:30
 #: assets/js/sync/index.js:273
-#: dist/js/sync-script.js:2612
-#: dist/js/sync-script.js:1726
+#: dist/js/sync-script.js:2659
+#: dist/js/sync-script.js:1747
 msgid "ElasticPress.io"
 msgstr ""
 
-#: includes/classes/AdminNotices.php:789
-#: includes/classes/AdminNotices.php:805
+#: includes/classes/AdminNotices.php:835
+#: includes/classes/AdminNotices.php:851
 #: includes/classes/ElasticsearchErrorInterpreter.php:93
 #: assets/js/sync/index.js:274
-#: dist/js/sync-script.js:2612
-#: dist/js/sync-script.js:1727
+#: dist/js/sync-script.js:2659
+#: dist/js/sync-script.js:1748
 msgid "Elasticsearch"
 msgstr ""
 
 #. translators: Elasticsearch or ElasticPress.io; 2. Link to article; 3. Link to article
-#: includes/classes/AdminNotices.php:804
+#: includes/classes/AdminNotices.php:850
 #, php-format
 msgid "Your website content seems to have more public custom fields than %1$s is able to store. Check our articles about <a href=\"%2$s\">Elasticsearch field limitations</a> and <a href=\"%3$s\">how to index just the custom fields you need</a> if you receive any errors while syncing."
 msgstr ""
 
 #. translators: %s: Detected variable type.
-#: includes/classes/AdminNotices.php:841
+#: includes/classes/AdminNotices.php:887
 #, php-format
 msgid "Callbacks of filter hook `ep_admin_notices` must return a value of type array, %s detected."
 msgstr ""
@@ -283,7 +293,7 @@ msgstr ""
 #: includes/classes/Command.php:289
 #: includes/classes/Command.php:329
 #: includes/classes/Command.php:370
-#: includes/classes/IndexHelper.php:394
+#: includes/classes/IndexHelper.php:395
 msgid "Mapping sent"
 msgstr ""
 
@@ -291,7 +301,7 @@ msgstr ""
 #: includes/classes/Command.php:294
 #: includes/classes/Command.php:334
 #: includes/classes/Command.php:375
-#: includes/classes/IndexHelper.php:1440
+#: includes/classes/IndexHelper.php:1455
 #, php-format
 msgid "Mapping failed: %s"
 msgstr ""
@@ -512,19 +522,19 @@ msgstr ""
 msgid "ElasticPressIo::factory() is deprecated. Use \\ElasticPress\\get_container()->get( \\ElasticPress\\ElasticPressIo::class ) instead."
 msgstr ""
 
-#: includes/classes/Elasticsearch.php:1011
+#: includes/classes/Elasticsearch.php:1095
 msgid "Error while getting the index settings."
 msgstr ""
 
-#: includes/classes/Elasticsearch.php:1425
+#: includes/classes/Elasticsearch.php:1509
 msgid "Site not indexed. <p>Please run: <code>wp elasticpress index --setup --network-wide</code> using WP-CLI. Or use the index button on the left of this screen.</p>"
 msgstr ""
 
-#: includes/classes/Elasticsearch.php:1429
+#: includes/classes/Elasticsearch.php:1513
 msgid "Site not indexed. <p>Please run: <code>wp elasticpress index --setup</code> using WP-CLI. Or use the index button on the left of this screen.</p>"
 msgstr ""
 
-#: includes/classes/Elasticsearch.php:1614
+#: includes/classes/Elasticsearch.php:1698
 msgid "Elasticsearch Host is not available."
 msgstr ""
 
@@ -728,38 +738,38 @@ msgstr ""
 msgid "https://www.elasticpress.io/resources/articles/did-you-mean/"
 msgstr ""
 
-#: includes/classes/Feature/DidYouMean/DidYouMean.php:135
+#: includes/classes/Feature/DidYouMean/DidYouMean.php:136
 msgid "Did you mean"
 msgstr ""
 
-#: includes/classes/Feature/DidYouMean/DidYouMean.php:251
+#: includes/classes/Feature/DidYouMean/DidYouMean.php:314
 msgid "Other suggestions:"
 msgstr ""
 
-#: includes/classes/Feature/DidYouMean/DidYouMean.php:351
+#: includes/classes/Feature/DidYouMean/DidYouMean.php:419
 msgid "Showing results for: "
 msgstr ""
 
-#: includes/classes/Feature/DidYouMean/DidYouMean.php:353
+#: includes/classes/Feature/DidYouMean/DidYouMean.php:421
 msgid "No results for: "
 msgstr ""
 
-#: includes/classes/Feature/DidYouMean/DidYouMean.php:394
-#: includes/classes/Feature/InstantResults/InstantResults.php:998
+#: includes/classes/Feature/DidYouMean/DidYouMean.php:462
+#: includes/classes/Feature/InstantResults/InstantResults.php:997
 msgid "Search behavior when no result is found"
 msgstr ""
 
-#: includes/classes/Feature/DidYouMean/DidYouMean.php:397
-#: includes/classes/Feature/InstantResults/InstantResults.php:1001
+#: includes/classes/Feature/DidYouMean/DidYouMean.php:465
+#: includes/classes/Feature/InstantResults/InstantResults.php:1000
 msgid "Display the top suggestion"
 msgstr ""
 
-#: includes/classes/Feature/DidYouMean/DidYouMean.php:401
-#: includes/classes/Feature/InstantResults/InstantResults.php:1005
+#: includes/classes/Feature/DidYouMean/DidYouMean.php:469
+#: includes/classes/Feature/InstantResults/InstantResults.php:1004
 msgid "Display all the suggestions"
 msgstr ""
 
-#: includes/classes/Feature/DidYouMean/DidYouMean.php:405
+#: includes/classes/Feature/DidYouMean/DidYouMean.php:473
 msgid "Automatically redirect the user to the top suggestion"
 msgstr ""
 
@@ -797,7 +807,7 @@ msgid "Document Content"
 msgstr ""
 
 #: includes/classes/Feature/Facets/Facets.php:97
-#: includes/classes/Feature/InstantResults/InstantResults.php:956
+#: includes/classes/Feature/InstantResults/InstantResults.php:955
 msgid "Filters"
 msgstr ""
 
@@ -825,18 +835,18 @@ msgstr ""
 msgid "The global variable $GLOBALS['ep_facet_aggs'] is deprecated. Access aggregation data directly from the query object using $query->ep_aggregations or the Facets feature methods get_query_aggregations() and get_facet_aggregation()."
 msgstr ""
 
-#: includes/classes/Feature/Facets/Facets.php:739
-#: includes/classes/Feature/InstantResults/InstantResults.php:963
+#: includes/classes/Feature/Facets/Facets.php:740
+#: includes/classes/Feature/InstantResults/InstantResults.php:962
 msgid "Filter matching"
 msgstr ""
 
-#: includes/classes/Feature/Facets/Facets.php:742
-#: includes/classes/Feature/InstantResults/InstantResults.php:966
+#: includes/classes/Feature/Facets/Facets.php:743
+#: includes/classes/Feature/InstantResults/InstantResults.php:965
 msgid "Show results that match <strong>all</strong> selected filters"
 msgstr ""
 
-#: includes/classes/Feature/Facets/Facets.php:746
-#: includes/classes/Feature/InstantResults/InstantResults.php:970
+#: includes/classes/Feature/Facets/Facets.php:747
+#: includes/classes/Feature/InstantResults/InstantResults.php:969
 msgid "Show results that match <strong>any</strong> selected filter"
 msgstr ""
 
@@ -898,18 +908,18 @@ msgid "Display custom date option"
 msgstr ""
 
 #. translators: %s: Filter term name.
-#: includes/classes/Feature/Facets/Types/Meta/Renderer.php:236
+#: includes/classes/Feature/Facets/Types/Meta/Renderer.php:255
 #: includes/classes/Feature/Facets/Types/PostType/Renderer.php:188
 #: includes/classes/Feature/Facets/Types/Taxonomy/Renderer.php:434
 #: assets/js/instant-results/components/tools/active-constraints.js:35
-#: dist/js/instant-results-script.js:3652
-#: dist/js/instant-results-script.js:2775
+#: dist/js/instant-results-script.js:3654
+#: dist/js/instant-results-script.js:2778
 #, php-format,js-format
 msgid "Remove filter: %s"
 msgstr ""
 
 #. translators: %s: Filter term name.
-#: includes/classes/Feature/Facets/Types/Meta/Renderer.php:238
+#: includes/classes/Feature/Facets/Types/Meta/Renderer.php:257
 #: includes/classes/Feature/Facets/Types/PostType/Renderer.php:190
 #: includes/classes/Feature/Facets/Types/Taxonomy/Renderer.php:436
 #, php-format
@@ -1053,8 +1063,8 @@ msgstr ""
 
 #: includes/classes/Feature/Facets/Types/Taxonomy/Widget.php:116
 #: assets/js/sync-ui/components/errors.js:43
-#: dist/js/sync-script.js:635
-#: dist/js/sync-script.js:359
+#: dist/js/sync-script.js:670
+#: dist/js/sync-script.js:375
 msgid "Count"
 msgstr ""
 
@@ -1119,87 +1129,87 @@ msgstr ""
 msgid "ElasticPress is network activated. Additional steps are required to ensure Instant Results works for all sites on the network. See our article on <a href=\"%s\" target=\"_blank\">running ElasticPress in network mode</a> for more details."
 msgstr ""
 
-#: includes/classes/Feature/InstantResults/InstantResults.php:390
+#: includes/classes/Feature/InstantResults/InstantResults.php:389
 msgid "Use the WP_Query argument `ep_skip_search_exclusion`."
 msgstr ""
 
-#: includes/classes/Feature/InstantResults/InstantResults.php:664
+#: includes/classes/Feature/InstantResults/InstantResults.php:663
 msgid "Post type"
 msgstr ""
 
-#: includes/classes/Feature/InstantResults/InstantResults.php:665
+#: includes/classes/Feature/InstantResults/InstantResults.php:664
 msgid "Type"
 msgstr ""
 
 #. translators: %s is a taxonomy slug.
-#: includes/classes/Feature/InstantResults/InstantResults.php:701
+#: includes/classes/Feature/InstantResults/InstantResults.php:700
 #, php-format
 msgid "Invalid taxonomy \"%s\" returned via ep_facet_include_taxonomies filter"
 msgstr ""
 
-#: includes/classes/Feature/InstantResults/InstantResults.php:757
+#: includes/classes/Feature/InstantResults/InstantResults.php:756
 msgid "Price range"
 msgstr ""
 
-#: includes/classes/Feature/InstantResults/InstantResults.php:758
+#: includes/classes/Feature/InstantResults/InstantResults.php:757
 msgid "Price"
 msgstr ""
 
-#: includes/classes/Feature/InstantResults/InstantResults.php:922
-#: includes/classes/Feature/Search/Search.php:834
+#: includes/classes/Feature/InstantResults/InstantResults.php:921
+#: includes/classes/Feature/Search/Search.php:874
 msgid "Select the HTML tag used to highlight search terms."
 msgstr ""
 
-#: includes/classes/Feature/InstantResults/InstantResults.php:924
-#: includes/classes/Feature/Search/Search.php:836
+#: includes/classes/Feature/InstantResults/InstantResults.php:923
+#: includes/classes/Feature/Search/Search.php:876
 msgid "Highlight tag"
 msgstr ""
 
-#: includes/classes/Feature/InstantResults/InstantResults.php:927
+#: includes/classes/Feature/InstantResults/InstantResults.php:926
 msgid "None"
 msgstr ""
 
-#: includes/classes/Feature/InstantResults/InstantResults.php:978
+#: includes/classes/Feature/InstantResults/InstantResults.php:977
 msgid "Enable to show the number of matching results next to filter options."
 msgstr ""
 
-#: includes/classes/Feature/InstantResults/InstantResults.php:980
+#: includes/classes/Feature/InstantResults/InstantResults.php:979
 msgid "Show filter counts"
 msgstr ""
 
-#: includes/classes/Feature/InstantResults/InstantResults.php:985
+#: includes/classes/Feature/InstantResults/InstantResults.php:984
 msgid "Enable to show numbered pagination links instead of previous/next buttons."
 msgstr ""
 
-#: includes/classes/Feature/InstantResults/InstantResults.php:987
+#: includes/classes/Feature/InstantResults/InstantResults.php:986
 msgid "Numbered pagination"
 msgstr ""
 
-#: includes/classes/Feature/ProtectedContent/ProtectedContent.php:49
+#: includes/classes/Feature/ProtectedContent/ProtectedContent.php:56
 msgid "Protected Content"
 msgstr ""
 
-#: includes/classes/Feature/ProtectedContent/ProtectedContent.php:51
+#: includes/classes/Feature/ProtectedContent/ProtectedContent.php:58
 msgid "Syncs unpublished content — including private, draft, and scheduled posts — improving load times in places like the administrative dashboard where WordPress needs to include protected content in a query."
 msgstr ""
 
-#: includes/classes/Feature/ProtectedContent/ProtectedContent.php:52
+#: includes/classes/Feature/ProtectedContent/ProtectedContent.php:59
 msgid "We recommend using a secured Elasticsearch setup, such as ElasticPress.io, to prevent potential exposure of content not intended for the public."
 msgstr ""
 
-#: includes/classes/Feature/ProtectedContent/ProtectedContent.php:54
+#: includes/classes/Feature/ProtectedContent/ProtectedContent.php:61
 msgid "https://www.elasticpress.io/resources/articles/configuring-elasticpress-via-the-plugin-dashboard/#protected-content"
 msgstr ""
 
-#: includes/classes/Feature/ProtectedContent/ProtectedContent.php:409
+#: includes/classes/Feature/ProtectedContent/ProtectedContent.php:481
 msgid "You aren't using <a href='https://elasticpress.io'>ElasticPress.io</a> so we can't be sure your Elasticsearch instance is secure."
 msgstr ""
 
-#: includes/classes/Feature/ProtectedContent/ProtectedContent.php:570
+#: includes/classes/Feature/ProtectedContent/ProtectedContent.php:642
 msgid "Enable to use WordPress default sort for searches inside the WP Dashboard."
 msgstr ""
 
-#: includes/classes/Feature/ProtectedContent/ProtectedContent.php:571
+#: includes/classes/Feature/ProtectedContent/ProtectedContent.php:643
 msgid "Use default WordPress sort on the WP Dashboard"
 msgstr ""
 
@@ -1250,57 +1260,57 @@ msgstr ""
 msgid "Highlighting Options"
 msgstr ""
 
-#: includes/classes/Feature/Search/Search.php:720
+#: includes/classes/Feature/Search/Search.php:760
 #: assets/js/search/editor/plugins/exclude-from-search.js:29
 #: dist/js/search-editor-script.js:56
 #: dist/js/search-editor-script.js:29
 msgid "Exclude from search results"
 msgstr ""
 
-#: includes/classes/Feature/Search/Search.php:723
+#: includes/classes/Feature/Search/Search.php:763
 msgid "Excludes this media from the results of your site's search form while ElasticPress is active."
 msgstr ""
 
-#: includes/classes/Feature/Search/Search.php:725
+#: includes/classes/Feature/Search/Search.php:765
 #: assets/js/search/editor/plugins/exclude-from-search.js:30
 #: dist/js/search-editor-script.js:57
 #: dist/js/search-editor-script.js:30
 msgid "Excludes this post from the results of your site's search form while ElasticPress is active."
 msgstr ""
 
-#: includes/classes/Feature/Search/Search.php:803
+#: includes/classes/Feature/Search/Search.php:843
 msgid "Weighting by date"
 msgstr ""
 
-#: includes/classes/Feature/Search/Search.php:806
+#: includes/classes/Feature/Search/Search.php:846
 msgid "Don't weight results by date"
 msgstr ""
 
-#: includes/classes/Feature/Search/Search.php:810
+#: includes/classes/Feature/Search/Search.php:850
 msgid "Weight results by date"
 msgstr ""
 
-#: includes/classes/Feature/Search/Search.php:818
+#: includes/classes/Feature/Search/Search.php:858
 msgid "Enable to wrap search terms in HTML tags in results for custom styling. The wrapping HTML tag comes with the <code>ep-highlight</code> class for easy styling."
 msgstr ""
 
-#: includes/classes/Feature/Search/Search.php:820
+#: includes/classes/Feature/Search/Search.php:860
 msgid "Highlight search terms"
 msgstr ""
 
-#: includes/classes/Feature/Search/Search.php:826
+#: includes/classes/Feature/Search/Search.php:866
 msgid "By default, WordPress strips HTML from content excerpts. Enable when using <code>the_excerpt()</code> to display search results."
 msgstr ""
 
-#: includes/classes/Feature/Search/Search.php:828
+#: includes/classes/Feature/Search/Search.php:868
 msgid "Highlight search terms in excerpts"
 msgstr ""
 
-#: includes/classes/Feature/Search/Search.php:883
+#: includes/classes/Feature/Search/Search.php:927
 msgid "Advanced fields and weighting settings"
 msgstr ""
 
-#: includes/classes/Feature/Search/Search.php:885
+#: includes/classes/Feature/Search/Search.php:929
 msgid "Add synonyms to your post searches"
 msgstr ""
 
@@ -1590,7 +1600,7 @@ msgid "Parent Custom Search Result:"
 msgstr ""
 
 #: includes/classes/Feature/SearchOrdering/SearchOrdering.php:285
-#: assets/js/ordering/pointers.js:276
+#: assets/js/ordering/pointers.js:277
 #: dist/js/ordering-script.js:315
 #: dist/js/ordering-script.js:276
 msgid "No results found."
@@ -1730,7 +1740,7 @@ msgid "Weight results by date, except for any query that includes products"
 msgstr ""
 
 #: includes/classes/Feature/WooCommerce/WooCommerce.php:81
-#: includes/classes/Features.php:62
+#: includes/classes/Features.php:160
 msgid "WooCommerce"
 msgstr ""
 
@@ -1746,19 +1756,19 @@ msgstr ""
 msgid "WooCommerce not installed."
 msgstr ""
 
-#: includes/classes/Features.php:53
+#: includes/classes/Features.php:151
 msgid "Core Search"
 msgstr ""
 
-#: includes/classes/Features.php:56
+#: includes/classes/Features.php:154
 msgid "Live Search"
 msgstr ""
 
-#: includes/classes/Features.php:59
+#: includes/classes/Features.php:157
 msgid "Indexing Options"
 msgstr ""
 
-#: includes/classes/Features.php:65
+#: includes/classes/Features.php:163
 msgid "Third Party Plugins"
 msgstr ""
 
@@ -1817,7 +1827,7 @@ msgstr ""
 msgid "Post"
 msgstr ""
 
-#: includes/classes/Indexable/Post/Post.php:383
+#: includes/classes/Indexable/Post/Post.php:445
 msgid "Error while fetching the mapping version."
 msgstr ""
 
@@ -1876,98 +1886,98 @@ msgid "Term"
 msgstr ""
 
 #. translators: 1: Indexable name, 2: Site ID
-#: includes/classes/IndexHelper.php:296
+#: includes/classes/IndexHelper.php:297
 #, php-format
 msgid "Indexing %1$s on site %2$d…"
 msgstr ""
 
 #. translators: 1: Indexable name
-#: includes/classes/IndexHelper.php:304
+#: includes/classes/IndexHelper.php:305
 #, php-format
 msgid "Indexing %1$s (globally)…"
 msgstr ""
 
 #. translators: 1: Indexable name
-#: includes/classes/IndexHelper.php:306
+#: includes/classes/IndexHelper.php:307
 #, php-format
 msgid "Indexing %1$s…"
 msgstr ""
 
-#: includes/classes/IndexHelper.php:396
+#: includes/classes/IndexHelper.php:397
 msgid "Index not present. Mapping sent"
 msgstr ""
 
 #. translators: 1. Number of objects skipped 2. Indexable type
-#: includes/classes/IndexHelper.php:427
+#: includes/classes/IndexHelper.php:428
 #, php-format
 msgid "Skipping %1$d %2$s…"
 msgstr ""
 
 #. translators: 1. Indexable type 2. Offset start, 3. Offset end, 4. Found items 5. Last object ID
-#: includes/classes/IndexHelper.php:742
+#: includes/classes/IndexHelper.php:757
 #, php-format
 msgid "Processed %1$s %2$d - %3$d of %4$d. Last Object ID: %5$d"
 msgstr ""
 
-#: includes/classes/IndexHelper.php:765
+#: includes/classes/IndexHelper.php:780
 msgid "Reached maximum number of errors to store"
 msgstr ""
 
 #. translators: 1: indexable (plural), 2: Blog ID, 3: number of failed objects
-#: includes/classes/IndexHelper.php:844
+#: includes/classes/IndexHelper.php:859
 #, php-format
 msgid "Number of %1$s index errors on site %2$d: %3$d"
 msgstr ""
 
 #. translators: 1: indexable (plural), 2: number of failed objects
-#: includes/classes/IndexHelper.php:852
+#: includes/classes/IndexHelper.php:867
 #, php-format
 msgid "Number of %1$s index errors: %2$d"
 msgstr ""
 
 #. translators: 1: indexable (plural), 2: Blog ID, 3: number of synced objects
-#: includes/classes/IndexHelper.php:864
+#: includes/classes/IndexHelper.php:879
 #, php-format
 msgid "Number of %1$s indexed on site %2$d: %3$d"
 msgstr ""
 
 #. translators: 1: indexable (plural), 2: number of synced objects
-#: includes/classes/IndexHelper.php:872
+#: includes/classes/IndexHelper.php:887
 #, php-format
 msgid "Number of %1$s indexed: %2$d"
 msgstr ""
 
-#: includes/classes/IndexHelper.php:983
+#: includes/classes/IndexHelper.php:998
 #: assets/js/sync-ui/components/progress.js:52
-#: dist/js/sync-script.js:1915
-#: dist/js/sync-script.js:1150
+#: dist/js/sync-script.js:1958
+#: dist/js/sync-script.js:1167
 msgid "Sync complete"
 msgstr ""
 
 #. translators: 1: Indexable name
-#: includes/classes/IndexHelper.php:1019
+#: includes/classes/IndexHelper.php:1034
 #, php-format
 msgid "Network alias created for %1$s"
 msgstr ""
 
 #. translators: 1: Indexable name
-#: includes/classes/IndexHelper.php:1027
+#: includes/classes/IndexHelper.php:1042
 #, php-format
 msgid "Network alias creation failed for %1$s"
 msgstr ""
 
 #. translators: Index name
-#: includes/classes/IndexHelper.php:1290
+#: includes/classes/IndexHelper.php:1305
 #, php-format
 msgid "Index %s deleted"
 msgstr ""
 
-#: includes/classes/IndexHelper.php:1445
+#: includes/classes/IndexHelper.php:1460
 msgid "Mapping has failed, which will cause ElasticPress search results to be incorrect. Please click `Delete all Data and Start a Fresh Sync` to retry mapping."
 msgstr ""
 
 #. translators: Error message
-#: includes/classes/IndexHelper.php:1450
+#: includes/classes/IndexHelper.php:1465
 #, php-format
 msgid "Index failed: %s"
 msgstr ""
@@ -2016,11 +2026,15 @@ msgstr ""
 msgid "Filter to get a value range for."
 msgstr ""
 
-#: includes/classes/REST/RelatedPosts.php:50
+#: includes/classes/REST/RelatedPosts.php:62
+msgid "Invalid post ID."
+msgstr ""
+
+#: includes/classes/REST/RelatedPosts.php:75
 msgid "ID of the post to get related posts for."
 msgstr ""
 
-#: includes/classes/REST/RelatedPosts.php:56
+#: includes/classes/REST/RelatedPosts.php:81
 msgid "Number of related posts to return."
 msgstr ""
 
@@ -2053,7 +2067,7 @@ msgid "End of object ID range to sync."
 msgstr ""
 
 #. translators: 1. Number of objects indexed, 2. Total number of objects, 3. Last object ID.
-#: includes/classes/REST/Sync.php:192
+#: includes/classes/REST/Sync.php:193
 #, php-format
 msgid "Processed %1$d/%2$d. Last Object ID: %3$d"
 msgstr ""
@@ -2074,29 +2088,29 @@ msgstr ""
 msgid "ElasticPress.io - Autosuggest"
 msgstr ""
 
-#: includes/classes/Screen/Settings.php:133
+#: includes/classes/Screen/Settings.php:137
 msgctxt "Settings validation message"
 msgid "ElasticPress.io account"
 msgstr ""
 
-#: includes/classes/Screen/Settings.php:134
+#: includes/classes/Screen/Settings.php:138
 msgctxt "Settings validation message"
 msgid "Elasticsearch server"
 msgstr ""
 
 #. translators: EP.io account or ES server.
-#: includes/classes/Screen/Settings.php:142
+#: includes/classes/Screen/Settings.php:146
 #, php-format
 msgid "It was not possible to connect to your %s. Please check your settings and try again."
 msgstr ""
 
 #. translators: EP.io account or ES server.
-#: includes/classes/Screen/Settings.php:148
+#: includes/classes/Screen/Settings.php:152
 #, php-format
 msgid "It was not possible to connect to your %s. Your settings were reverted."
 msgstr ""
 
-#: includes/classes/Screen/Settings.php:159
+#: includes/classes/Screen/Settings.php:163
 msgid "If you are trying to deactivate your site's communication with ElasticPress.io, temporarily disable the ElasticPress plugin instead."
 msgstr ""
 
@@ -2104,20 +2118,24 @@ msgstr ""
 msgid "Nonce is not present."
 msgstr ""
 
-#: includes/classes/Screen/StatusReport.php:105
+#: includes/classes/Screen/StatusReport.php:99
+msgid "Sorry, you are not allowed to do that."
+msgstr ""
+
+#: includes/classes/Screen/StatusReport.php:109
 msgid "Status report not found."
 msgstr ""
 
-#: includes/classes/Screen/StatusReport.php:111
+#: includes/classes/Screen/StatusReport.php:115
 msgid "Report is not an AJAX report."
 msgstr ""
 
-#: includes/classes/Screen/StatusReport.php:258
+#: includes/classes/Screen/StatusReport.php:307
 msgid "Please generate a full report to see the content of this group."
 msgstr ""
 
 #. translators: %d: Number of messages.
-#: includes/classes/Screen/StatusReport.php:279
+#: includes/classes/Screen/StatusReport.php:328
 #, php-format
 msgid "%s message from ElasticPress.io"
 msgid_plural "%s messages from ElasticPress.io"
@@ -2186,7 +2204,7 @@ msgid "Network Active"
 msgstr ""
 
 #: includes/classes/StatusReport/ElasticPress.php:79
-#: includes/dashboard.php:632
+#: includes/dashboard.php:651
 #: includes/partials/settings-page.php:34
 #: assets/js/blocks/facets/common/edit.js:87
 #: assets/js/blocks/facets/date/edit.js:23
@@ -2231,31 +2249,31 @@ msgid "Timeouts"
 msgstr ""
 
 #: includes/classes/StatusReport/ElasticPressIo.php:60
-#: includes/classes/StatusReport/ElasticPressIo.php:77
+#: includes/classes/StatusReport/ElasticPressIo.php:78
 msgid "Allowed Autosuggest Parameters"
 msgstr ""
 
 #. translators: %s: URL
-#: includes/classes/StatusReport/ElasticPressIo.php:68
+#: includes/classes/StatusReport/ElasticPressIo.php:69
 #, php-format
 msgid "If you need to reset the allowed parameters, you can do so by saving your Search Fields & Weighting settings or by visiting <a href=\"%s\">this URL</a>."
 msgstr ""
 
-#: includes/classes/StatusReport/ElasticPressIo.php:78
+#: includes/classes/StatusReport/ElasticPressIo.php:79
 msgid "Allowed autosuggest parameters info not available."
 msgstr ""
 
-#: includes/classes/StatusReport/ElasticPressIo.php:100
 #: includes/classes/StatusReport/ElasticPressIo.php:101
 #: includes/classes/StatusReport/ElasticPressIo.php:102
+#: includes/classes/StatusReport/ElasticPressIo.php:103
 msgid "%l"
 msgstr ""
 
-#: includes/classes/StatusReport/ElasticPressIo.php:135
+#: includes/classes/StatusReport/ElasticPressIo.php:136
 msgid "Instant Results Template"
 msgstr ""
 
-#: includes/classes/StatusReport/ElasticPressIo.php:176
+#: includes/classes/StatusReport/ElasticPressIo.php:177
 msgid "Orders Search Template"
 msgstr ""
 
@@ -2307,11 +2325,11 @@ msgstr ""
 msgid "Recommended Solution"
 msgstr ""
 
-#: includes/classes/StatusReport/FailedQueries.php:125
+#: includes/classes/StatusReport/FailedQueries.php:134
 msgid "Clear query log"
 msgstr ""
 
-#: includes/classes/StatusReport/FailedQueries.php:166
+#: includes/classes/StatusReport/FailedQueries.php:175
 msgid "It seems WordPress was not able to complete the request. Review the error message and your configuration."
 msgstr ""
 
@@ -2324,18 +2342,18 @@ msgid "Indexable Content"
 msgstr ""
 
 #. translators: %1$s: Post count limit (defaults to 80,000). %2$s: Post type name.
-#: includes/classes/StatusReport/IndexableContent.php:158
+#: includes/classes/StatusReport/IndexableContent.php:165
 #, php-format
 msgid "For performance reasons the reported count is based on the first %1$s %2$s only. The actual number may be higher."
 msgid_plural "For performance reasons the reported count is based on the first %1$s %2$s only. The actual number may be higher."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/classes/StatusReport/IndexableContent.php:183
+#: includes/classes/StatusReport/IndexableContent.php:190
 msgid "Total Distinct Meta Keys"
 msgstr ""
 
-#: includes/classes/StatusReport/IndexableContent.php:188
+#: includes/classes/StatusReport/IndexableContent.php:195
 msgid "Distinct Meta Keys"
 msgstr ""
 
@@ -2459,13 +2477,13 @@ msgid "Server Environment"
 msgstr ""
 
 #. translators: 1: <a> tag (Support article); 2. </a>; 3: <a> tag (link to Features screen); 4. </a>;
-#: includes/classes/Upgrades.php:322
+#: includes/classes/Upgrades.php:536
 #, php-format
 msgid "%1$sInstant Results%2$s is now available in ElasticPress, but requires a re-sync before activation. If you would like to use Instant Results, click %3$shere%4$s to activate the feature and start your sync."
 msgstr ""
 
 #. translators: 1: <a> tag (Support article about Instant Results); 2. </a>; 3: <a> tag (Support article about self hosted Elasticsearch setups); 4. </a>;
-#: includes/classes/Upgrades.php:333
+#: includes/classes/Upgrades.php:547
 #, php-format
 msgid "%1$sInstant Results%2$s is now available in ElasticPress, but requires a re-sync before activation. If you would like to use Instant Results, since you are not using ElasticPress.io, you will also need to %3$sinstall and configure a PHP proxy%4$s."
 msgstr ""
@@ -2474,27 +2492,31 @@ msgstr ""
 msgid "Feature registration API"
 msgstr ""
 
-#: includes/dashboard.php:310
+#: includes/dashboard.php:314
 msgid "Dashboard"
 msgstr ""
 
-#: includes/dashboard.php:622
+#: includes/dashboard.php:433
+msgid "The ep_save_feature AJAX action is deprecated. Use the elasticpress/v1/features REST API endpoint instead."
+msgstr ""
+
+#: includes/dashboard.php:641
 msgid "ElasticPress Features"
 msgstr ""
 
-#: includes/dashboard.php:623
+#: includes/dashboard.php:642
 #: assets/js/features/index.js:34
 #: dist/js/features-script.js:15886
 #: dist/js/features-script.js:14551
 msgid "Features"
 msgstr ""
 
-#: includes/dashboard.php:631
+#: includes/dashboard.php:650
 msgid "ElasticPress Settings"
 msgstr ""
 
-#: includes/dashboard.php:640
-#: includes/dashboard.php:641
+#: includes/dashboard.php:659
+#: includes/dashboard.php:660
 #: assets/js/features/apps/features.js:185
 #: assets/js/synonyms/apps/synonyms-settings.js:61
 #: dist/js/features-script.js:261
@@ -2504,27 +2526,27 @@ msgstr ""
 msgid "Sync"
 msgstr ""
 
-#: includes/dashboard.php:649
+#: includes/dashboard.php:668
 msgid "ElasticPress Index Health"
 msgstr ""
 
-#: includes/dashboard.php:650
+#: includes/dashboard.php:669
 #: includes/partials/stats-page.php:35
 msgid "Index Health"
 msgstr ""
 
-#: includes/dashboard.php:658
+#: includes/dashboard.php:677
 msgid "ElasticPress Status Report"
 msgstr ""
 
-#: includes/dashboard.php:659
+#: includes/dashboard.php:678
 #: assets/js/status-report/index.js:21
 #: dist/js/status-report-script.js:1019
 #: dist/js/status-report-script.js:537
 msgid "Status Report"
 msgstr ""
 
-#: includes/dashboard.php:857
+#: includes/dashboard.php:876
 msgid "ElasticPress Indexing"
 msgstr ""
 
@@ -2729,11 +2751,11 @@ msgid "ElasticPress: Unable to fetch results. %s"
 msgstr ""
 
 #. translators: Response status code
-#: assets/js/api-search/src/hooks.js:68
-#: dist/js/instant-results-script.js:488
-#: dist/js/woocommerce-order-search-script.js:487
-#: dist/js/instant-results-script.js:467
-#: dist/js/woocommerce-order-search-script.js:467
+#: assets/js/api-search/src/hooks.js:71
+#: dist/js/instant-results-script.js:490
+#: dist/js/woocommerce-order-search-script.js:489
+#: dist/js/instant-results-script.js:470
+#: dist/js/woocommerce-order-search-script.js:470
 #, js-format
 msgid "HTTP %d."
 msgstr ""
@@ -3037,9 +3059,9 @@ msgstr ""
 #: assets/js/features/components/control.js:178
 #: assets/js/instant-results/components/facets/taxonomy-terms-facet.js:43
 #: dist/js/features-script.js:842
-#: dist/js/instant-results-script.js:2617
+#: dist/js/instant-results-script.js:2619
 #: dist/js/features-script.js:662
-#: dist/js/instant-results-script.js:2019
+#: dist/js/instant-results-script.js:2022
 msgid ", "
 msgstr ""
 
@@ -3054,21 +3076,21 @@ msgid "ElasticPress Features add functionality to enhance search and queries on 
 msgstr ""
 
 #: assets/js/instant-results/apps/modal.js:100
-#: dist/js/instant-results-script.js:981
-#: dist/js/instant-results-script.js:922
+#: dist/js/instant-results-script.js:983
+#: dist/js/instant-results-script.js:925
 msgid "Search results"
 msgstr ""
 
 #: assets/js/instant-results/components/common/checkbox-list.js:231
-#: dist/js/instant-results-script.js:1279
-#: dist/js/instant-results-script.js:1158
+#: dist/js/instant-results-script.js:1281
+#: dist/js/instant-results-script.js:1161
 msgid "Show fewer options"
 msgstr ""
 
 #. translators: %d: Number of additional options available.
 #: assets/js/instant-results/components/common/checkbox-list.js:234
-#: dist/js/instant-results-script.js:1280
-#: dist/js/instant-results-script.js:1161
+#: dist/js/instant-results-script.js:1282
+#: dist/js/instant-results-script.js:1164
 #, js-format
 msgid "Show %d more option"
 msgid_plural "Show %d more options"
@@ -3076,68 +3098,68 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: assets/js/instant-results/components/common/modal.js:90
-#: dist/js/instant-results-script.js:1573
-#: dist/js/instant-results-script.js:1355
+#: dist/js/instant-results-script.js:1575
+#: dist/js/instant-results-script.js:1358
 msgid "Close"
 msgstr ""
 
 #. translators: %1$f Rating. %2$d Max rating.
 #: assets/js/instant-results/components/common/star-rating.js:17
-#: dist/js/instant-results-script.js:1945
-#: dist/js/instant-results-script.js:1560
+#: dist/js/instant-results-script.js:1947
+#: dist/js/instant-results-script.js:1563
 #, js-format
 msgid "Rated %1$f out of %2$d"
 msgstr ""
 
 #: assets/js/instant-results/components/facets/post-type-facet.js:100
-#: dist/js/instant-results-script.js:2196
-#: dist/js/instant-results-script.js:1718
+#: dist/js/instant-results-script.js:2198
+#: dist/js/instant-results-script.js:1721
 msgid "Select content type"
 msgstr ""
 
 #. translators: %1$s: Minimum price. %2$s: Maximum price.
 #: assets/js/instant-results/components/facets/price-range-facet.js:143
-#: dist/js/instant-results-script.js:2419
-#: dist/js/instant-results-script.js:1880
+#: dist/js/instant-results-script.js:2421
+#: dist/js/instant-results-script.js:1883
 #, js-format
 msgctxt "Price range"
 msgid "%1$s — %2$s"
 msgstr ""
 
 #: assets/js/instant-results/components/facets/search-term-facet.js:65
-#: dist/js/instant-results-script.js:2512
-#: dist/js/instant-results-script.js:1958
+#: dist/js/instant-results-script.js:2514
+#: dist/js/instant-results-script.js:1961
 msgid "Search…"
 msgstr ""
 
 #. translators: %s: Search term.
 #: assets/js/instant-results/components/facets/search-term-facet.js:74
-#: dist/js/instant-results-script.js:2524
-#: dist/js/instant-results-script.js:1967
+#: dist/js/instant-results-script.js:2526
+#: dist/js/instant-results-script.js:1970
 #, js-format
 msgid "“%s”"
 msgstr ""
 
 #. translators: %1$s: Facet label. $2$s: Facet post types.
 #: assets/js/instant-results/components/facets/taxonomy-terms-facet.js:48
-#: dist/js/instant-results-script.js:2619
-#: dist/js/instant-results-script.js:2024
+#: dist/js/instant-results-script.js:2621
+#: dist/js/instant-results-script.js:2027
 #, js-format
 msgid "%1$s (%2$s)"
 msgstr ""
 
 #. translators: %s: Taxonomy name.
 #: assets/js/instant-results/components/facets/taxonomy-terms-facet.js:160
-#: dist/js/instant-results-script.js:2729
-#: dist/js/instant-results-script.js:2136
+#: dist/js/instant-results-script.js:2731
+#: dist/js/instant-results-script.js:2139
 #, js-format
 msgid "Select %s"
 msgstr ""
 
 #. translators: %1$d: results count. %2$s: Search term.
 #: assets/js/instant-results/components/layout/results.js:76
-#: dist/js/instant-results-script.js:3018
-#: dist/js/instant-results-script.js:2309
+#: dist/js/instant-results-script.js:3020
+#: dist/js/instant-results-script.js:2312
 #, js-format
 msgid "%1$d result for “%2$s“"
 msgid_plural "%1$d results for “%2$s“"
@@ -3146,8 +3168,8 @@ msgstr[1] ""
 
 #. translators: %d: results count.
 #: assets/js/instant-results/components/layout/results.js:88
-#: dist/js/instant-results-script.js:3021
-#: dist/js/instant-results-script.js:2321
+#: dist/js/instant-results-script.js:3023
+#: dist/js/instant-results-script.js:2324
 #, js-format
 msgid "%d result"
 msgid_plural "%d results"
@@ -3155,168 +3177,168 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: assets/js/instant-results/components/layout/results.js:99
-#: dist/js/instant-results-script.js:3049
-#: dist/js/instant-results-script.js:2332
+#: dist/js/instant-results-script.js:3051
+#: dist/js/instant-results-script.js:2335
 msgid "Loading results"
 msgstr ""
 
 #. translators: Search term
 #: assets/js/instant-results/components/results/did-you-mean.js:33
-#: dist/js/instant-results-script.js:3222
-#: dist/js/instant-results-script.js:2423
+#: dist/js/instant-results-script.js:3224
+#: dist/js/instant-results-script.js:2426
 #, js-format
 msgid "Did you mean: <a>%s</a>"
 msgstr ""
 
 #: assets/js/instant-results/components/results/did-you-mean.js:55
-#: dist/js/instant-results-script.js:3250
-#: dist/js/instant-results-script.js:2445
+#: dist/js/instant-results-script.js:3252
+#: dist/js/instant-results-script.js:2448
 msgid "Other suggestions"
 msgstr ""
 
 #. translators: %1$d: current page. %2$d: total pages.
 #: assets/js/instant-results/components/results/pagination.js:95
-#: dist/js/instant-results-script.js:3371
-#: dist/js/instant-results-script.js:2556
+#: dist/js/instant-results-script.js:3373
+#: dist/js/instant-results-script.js:2559
 #, js-format
 msgid "Page %1$d of %2$d"
 msgstr ""
 
 #: assets/js/instant-results/components/results/pagination.js:116
-#: dist/js/instant-results-script.js:3395
-#: dist/js/instant-results-script.js:2577
+#: dist/js/instant-results-script.js:3397
+#: dist/js/instant-results-script.js:2580
 msgid "Previous"
 msgstr ""
 
 #: assets/js/instant-results/components/results/pagination.js:129
-#: dist/js/instant-results-script.js:3414
-#: dist/js/instant-results-script.js:2590
+#: dist/js/instant-results-script.js:3416
+#: dist/js/instant-results-script.js:2593
 msgid "Next"
 msgstr ""
 
 #. translators: %d: Page number.
 #: assets/js/instant-results/components/results/pagination.js:177
-#: dist/js/instant-results-script.js:3473
-#: dist/js/instant-results-script.js:2638
+#: dist/js/instant-results-script.js:3475
+#: dist/js/instant-results-script.js:2641
 #, js-format
 msgid "Page %d"
 msgstr ""
 
 #: assets/js/instant-results/components/tools/clear-constraints.js:56
-#: dist/js/instant-results-script.js:3774
-#: dist/js/instant-results-script.js:2852
+#: dist/js/instant-results-script.js:3776
+#: dist/js/instant-results-script.js:2855
 msgid "Clear filters"
 msgstr ""
 
 #: assets/js/instant-results/components/tools/sidebar-toggle.js:24
-#: dist/js/instant-results-script.js:3822
-#: dist/js/instant-results-script.js:2880
+#: dist/js/instant-results-script.js:3824
+#: dist/js/instant-results-script.js:2883
 msgid "Close filters"
 msgstr ""
 
 #: assets/js/instant-results/components/tools/sidebar-toggle.js:24
-#: dist/js/instant-results-script.js:3822
-#: dist/js/instant-results-script.js:2880
+#: dist/js/instant-results-script.js:3824
+#: dist/js/instant-results-script.js:2883
 msgid "All filters"
 msgstr ""
 
 #: assets/js/instant-results/components/tools/sort.js:46
-#: dist/js/instant-results-script.js:3917
-#: dist/js/instant-results-script.js:2931
+#: dist/js/instant-results-script.js:3919
+#: dist/js/instant-results-script.js:2934
 msgid "Sort by"
 msgstr ""
 
 #: assets/js/instant-results/config.js:37
-#: dist/js/instant-results-script.js:4010
-#: dist/js/instant-results-script.js:2984
+#: dist/js/instant-results-script.js:4012
+#: dist/js/instant-results-script.js:2987
 msgid "Most relevant"
 msgstr ""
 
 #: assets/js/instant-results/config.js:43
-#: dist/js/instant-results-script.js:4016
-#: dist/js/instant-results-script.js:2990
+#: dist/js/instant-results-script.js:4018
+#: dist/js/instant-results-script.js:2993
 msgid "Date, newest to oldest"
 msgstr ""
 
 #: assets/js/instant-results/config.js:48
-#: dist/js/instant-results-script.js:4021
-#: dist/js/instant-results-script.js:2995
+#: dist/js/instant-results-script.js:4023
+#: dist/js/instant-results-script.js:2998
 msgid "Date, oldest to newest"
 msgstr ""
 
 #: assets/js/instant-results/config.js:59
-#: dist/js/instant-results-script.js:4032
-#: dist/js/instant-results-script.js:3006
+#: dist/js/instant-results-script.js:4034
+#: dist/js/instant-results-script.js:3009
 msgid "Price, highest to lowest"
 msgstr ""
 
 #: assets/js/instant-results/config.js:65
-#: dist/js/instant-results-script.js:4037
-#: dist/js/instant-results-script.js:3012
+#: dist/js/instant-results-script.js:4039
+#: dist/js/instant-results-script.js:3015
 msgid "Price, lowest to highest"
 msgstr ""
 
-#: assets/js/ordering/pointers.js:199
+#: assets/js/ordering/pointers.js:200
 #: dist/js/ordering-script.js:228
 #: dist/js/ordering-script.js:199
 msgid "You have added the maximum number of custom results."
 msgstr ""
 
-#: assets/js/ordering/pointers.js:296
+#: assets/js/ordering/pointers.js:297
 #: dist/js/ordering-script.js:361
 #: dist/js/ordering-script.js:296
 msgid "Add Post"
 msgstr ""
 
-#: assets/js/ordering/pointers.js:323
+#: assets/js/ordering/pointers.js:324
 #: dist/js/ordering-script.js:396
 #: dist/js/ordering-script.js:323
 msgid "Enter your search query above to preview the results."
 msgstr ""
 
-#: assets/js/ordering/pointers.js:336
+#: assets/js/ordering/pointers.js:337
 #: dist/js/ordering-script.js:422
 #: dist/js/ordering-script.js:336
 msgid "Loading Result Preview…"
 msgstr ""
 
-#: assets/js/ordering/pointers.js:388
+#: assets/js/ordering/pointers.js:389
 #: dist/js/ordering-script.js:498
 #: dist/js/ordering-script.js:388
 msgid "Return to original position"
 msgstr ""
 
-#: assets/js/ordering/pointers.js:389
+#: assets/js/ordering/pointers.js:390
 #: dist/js/ordering-script.js:498
 #: dist/js/ordering-script.js:389
 msgid "Remove custom result from results list"
 msgstr ""
 
-#: assets/js/ordering/pointers.js:412
+#: assets/js/ordering/pointers.js:413
 #: dist/js/ordering-script.js:535
 #: dist/js/ordering-script.js:412
 msgid "The following posts have been displaced to the next page of search results."
 msgstr ""
 
-#: assets/js/ordering/pointers.js:466
+#: assets/js/ordering/pointers.js:467
 #: dist/js/ordering-script.js:617
 #: dist/js/ordering-script.js:466
 msgid "Drag post up or down to reposition"
 msgstr ""
 
-#: assets/js/ordering/pointers.js:488
+#: assets/js/ordering/pointers.js:489
 #: dist/js/ordering-script.js:657
 #: dist/js/ordering-script.js:488
 msgid "Custom Result (manually added to list)"
 msgstr ""
 
-#: assets/js/ordering/pointers.js:494
+#: assets/js/ordering/pointers.js:495
 #: dist/js/ordering-script.js:681
 #: dist/js/ordering-script.js:494
 msgid "Reordered Default (originally in results, but repositioned)"
 msgstr ""
 
-#: assets/js/ordering/pointers.js:503
+#: assets/js/ordering/pointers.js:504
 #: dist/js/ordering-script.js:697
 #: dist/js/ordering-script.js:503
 msgid "Add to results"
@@ -3487,135 +3509,137 @@ msgid "Learn more about Sync"
 msgstr ""
 
 #: assets/js/sync-ui/components/errors.js:23
+#: dist/js/sync-script.js:614
+#: dist/js/sync-script.js:355
 msgid "Stack trace"
 msgstr ""
 
 #: assets/js/sync-ui/components/errors.js:44
-#: dist/js/sync-script.js:642
-#: dist/js/sync-script.js:360
+#: dist/js/sync-script.js:677
+#: dist/js/sync-script.js:376
 msgid "Error type"
 msgstr ""
 
 #: assets/js/sync-ui/components/errors.js:61
-#: dist/js/sync-script.js:680
-#: dist/js/sync-script.js:376
+#: dist/js/sync-script.js:723
+#: dist/js/sync-script.js:393
 msgid "No errors found in the log."
 msgstr ""
 
 #: assets/js/sync-ui/components/include.js:52
-#: dist/js/sync-script.js:881
-#: dist/js/sync-script.js:476
+#: dist/js/sync-script.js:924
+#: dist/js/sync-script.js:493
 msgid "Object IDs"
 msgstr ""
 
 #: assets/js/sync-ui/components/indexables.js:50
-#: dist/js/sync-script.js:983
-#: dist/js/sync-script.js:536
+#: dist/js/sync-script.js:1026
+#: dist/js/sync-script.js:553
 msgid "Content to sync"
 msgstr ""
 
 #: assets/js/sync-ui/components/limits.js:52
-#: dist/js/sync-script.js:1089
-#: dist/js/sync-script.js:604
+#: dist/js/sync-script.js:1132
+#: dist/js/sync-script.js:621
 msgid "Sync objects with an ID of this number or higher."
 msgstr ""
 
 #: assets/js/sync-ui/components/limits.js:53
-#: dist/js/sync-script.js:1090
-#: dist/js/sync-script.js:605
+#: dist/js/sync-script.js:1133
+#: dist/js/sync-script.js:622
 msgid "Lower object ID"
 msgstr ""
 
 #: assets/js/sync-ui/components/limits.js:66
-#: dist/js/sync-script.js:1114
-#: dist/js/sync-script.js:618
+#: dist/js/sync-script.js:1157
+#: dist/js/sync-script.js:635
 msgid "Sync objects with an ID of this number or lower."
 msgstr ""
 
 #: assets/js/sync-ui/components/limits.js:67
-#: dist/js/sync-script.js:1115
-#: dist/js/sync-script.js:619
+#: dist/js/sync-script.js:1158
+#: dist/js/sync-script.js:636
 msgid "Higher object ID"
 msgstr ""
 
 #: assets/js/sync-ui/components/log.js:60
-#: dist/js/sync-script.js:1216
-#: dist/js/sync-script.js:691
+#: dist/js/sync-script.js:1259
+#: dist/js/sync-script.js:708
 msgid "Copied log to clipboard."
 msgstr ""
 
 #: assets/js/sync-ui/components/log.js:71
-#: dist/js/sync-script.js:1226
-#: dist/js/sync-script.js:702
+#: dist/js/sync-script.js:1269
+#: dist/js/sync-script.js:719
 msgid "Log"
 msgstr ""
 
 #. translators: %d: Error message count.
 #: assets/js/sync-ui/components/log.js:77
-#: dist/js/sync-script.js:1230
-#: dist/js/sync-script.js:708
+#: dist/js/sync-script.js:1273
+#: dist/js/sync-script.js:725
 #, js-format
 msgid "Errors (%d)"
 msgstr ""
 
 #: assets/js/sync-ui/components/log.js:104
-#: dist/js/sync-script.js:1292
-#: dist/js/sync-script.js:735
+#: dist/js/sync-script.js:1335
+#: dist/js/sync-script.js:752
 msgid "Clear log"
 msgstr ""
 
 #: assets/js/sync-ui/components/log.js:109
-#: dist/js/sync-script.js:1309
-#: dist/js/sync-script.js:740
+#: dist/js/sync-script.js:1352
+#: dist/js/sync-script.js:757
 msgid "Copy log to clipboard"
 msgstr ""
 
 #: assets/js/sync-ui/components/objects.js:63
-#: dist/js/sync-script.js:1478
-#: dist/js/sync-script.js:847
+#: dist/js/sync-script.js:1521
+#: dist/js/sync-script.js:864
 msgid "Objects to sync"
 msgstr ""
 
 #: assets/js/sync-ui/components/objects.js:71
-#: dist/js/sync-script.js:1484
-#: dist/js/sync-script.js:855
+#: dist/js/sync-script.js:1527
+#: dist/js/sync-script.js:872
 msgid "Specific IDs"
 msgstr ""
 
 #: assets/js/sync-ui/components/objects.js:75
-#: dist/js/sync-script.js:1487
-#: dist/js/sync-script.js:859
+#: dist/js/sync-script.js:1530
+#: dist/js/sync-script.js:876
 msgid "A range of IDs"
 msgstr ""
 
 #: assets/js/sync-ui/components/offset.js:27
-#: dist/js/sync-script.js:1566
-#: dist/js/sync-script.js:898
+#: dist/js/sync-script.js:1609
+#: dist/js/sync-script.js:915
 msgid "Specify the number of objects to skip during syncing."
 msgstr ""
 
 #: assets/js/sync-ui/components/offset.js:28
-#: dist/js/sync-script.js:1567
-#: dist/js/sync-script.js:899
+#: dist/js/sync-script.js:1610
+#: dist/js/sync-script.js:916
 msgid "Skip objects"
 msgstr ""
 
 #: assets/js/sync-ui/components/post-types.js:45
-#: dist/js/sync-script.js:1667
-#: dist/js/sync-script.js:953
+#: dist/js/sync-script.js:1710
+#: dist/js/sync-script.js:970
 msgid "Post types to sync"
 msgstr ""
 
 #: assets/js/sync-ui/components/previous-sync.js:43
-#: dist/js/sync-script.js:1755
-#: dist/js/sync-script.js:1012
+#: dist/js/sync-script.js:1798
+#: dist/js/sync-script.js:1029
 msgid "Failed."
 msgstr ""
 
 #. translators: number of errors
 #: assets/js/sync-ui/components/previous-sync.js:48
-#: dist/js/sync-script.js:1758
-#: dist/js/sync-script.js:1017
+#: dist/js/sync-script.js:1801
+#: dist/js/sync-script.js:1034
 #, js-format
 msgid "Completed with %d error."
 msgid_plural "Completed with %d errors."
@@ -3623,69 +3647,69 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: assets/js/sync-ui/components/previous-sync.js:56
-#: dist/js/sync-script.js:1758
-#: dist/js/sync-script.js:1025
+#: dist/js/sync-script.js:1801
+#: dist/js/sync-script.js:1042
 msgid "Completed with errors."
 msgstr ""
 
 #: assets/js/sync-ui/components/previous-sync.js:58
-#: dist/js/sync-script.js:1760
-#: dist/js/sync-script.js:1027
+#: dist/js/sync-script.js:1803
+#: dist/js/sync-script.js:1044
 msgid "Stopped."
 msgstr ""
 
 #: assets/js/sync-ui/components/previous-sync.js:60
-#: dist/js/sync-script.js:1762
-#: dist/js/sync-script.js:1029
+#: dist/js/sync-script.js:1805
+#: dist/js/sync-script.js:1046
 msgid "Completed successfully."
 msgstr ""
 
 #: assets/js/sync-ui/components/previous-sync.js:62
-#: dist/js/sync-script.js:1764
-#: dist/js/sync-script.js:1031
+#: dist/js/sync-script.js:1807
+#: dist/js/sync-script.js:1048
 msgid "Completed."
 msgstr ""
 
 #: assets/js/sync-ui/components/previous-sync.js:71
-#: dist/js/sync-script.js:1773
-#: dist/js/sync-script.js:1040
+#: dist/js/sync-script.js:1816
+#: dist/js/sync-script.js:1057
 msgid "Manual sync from WP CLI."
 msgstr ""
 
 #: assets/js/sync-ui/components/previous-sync.js:76
-#: dist/js/sync-script.js:1777
-#: dist/js/sync-script.js:1045
+#: dist/js/sync-script.js:1820
+#: dist/js/sync-script.js:1062
 msgid "Automatic sync after settings change."
 msgstr ""
 
 #: assets/js/sync-ui/components/previous-sync.js:78
-#: dist/js/sync-script.js:1779
-#: dist/js/sync-script.js:1047
+#: dist/js/sync-script.js:1822
+#: dist/js/sync-script.js:1064
 msgid "Automatic sync after installation."
 msgstr ""
 
 #: assets/js/sync-ui/components/previous-sync.js:80
-#: dist/js/sync-script.js:1781
-#: dist/js/sync-script.js:1049
+#: dist/js/sync-script.js:1824
+#: dist/js/sync-script.js:1066
 msgid "Manual sync following an error in synonyms settings."
 msgstr ""
 
 #: assets/js/sync-ui/components/previous-sync.js:82
-#: dist/js/sync-script.js:1783
-#: dist/js/sync-script.js:1051
+#: dist/js/sync-script.js:1826
+#: dist/js/sync-script.js:1068
 msgid "Manual sync from Sync Settings."
 msgstr ""
 
 #: assets/js/sync-ui/components/previous-sync.js:84
-#: dist/js/sync-script.js:1785
-#: dist/js/sync-script.js:1053
+#: dist/js/sync-script.js:1828
+#: dist/js/sync-script.js:1070
 msgid "Automatic sync after plugin update."
 msgstr ""
 
 #. translators: %1$s Sync date and time. %2%s sync trigger.
 #: assets/js/sync-ui/components/previous-sync.js:115
-#: dist/js/sync-script.js:1831
-#: dist/js/sync-script.js:1084
+#: dist/js/sync-script.js:1874
+#: dist/js/sync-script.js:1101
 #, js-format
 msgctxt "Sync info"
 msgid "%1$s — %2$s"
@@ -3693,155 +3717,155 @@ msgstr ""
 
 #: assets/js/sync-ui/components/progress.js:48
 #: assets/js/sync/index.js:242
-#: dist/js/sync-script.js:1912
-#: dist/js/sync-script.js:2591
-#: dist/js/sync-script.js:1146
-#: dist/js/sync-script.js:1695
+#: dist/js/sync-script.js:1955
+#: dist/js/sync-script.js:2638
+#: dist/js/sync-script.js:1163
+#: dist/js/sync-script.js:1716
 msgid "Sync failed"
 msgstr ""
 
 #: assets/js/sync-ui/components/progress.js:56
 #: assets/js/sync/index.js:388
 #: assets/js/sync/index.js:564
-#: dist/js/sync-script.js:1918
-#: dist/js/sync-script.js:2722
-#: dist/js/sync-script.js:2877
-#: dist/js/sync-script.js:1154
-#: dist/js/sync-script.js:1841
-#: dist/js/sync-script.js:2017
+#: dist/js/sync-script.js:1961
+#: dist/js/sync-script.js:2769
+#: dist/js/sync-script.js:2924
+#: dist/js/sync-script.js:1171
+#: dist/js/sync-script.js:1862
+#: dist/js/sync-script.js:2038
 msgid "Sync paused"
 msgstr ""
 
 #: assets/js/sync-ui/components/progress.js:60
 #: assets/js/sync/index.js:561
-#: dist/js/sync-script.js:1921
-#: dist/js/sync-script.js:2874
-#: dist/js/sync-script.js:1158
-#: dist/js/sync-script.js:2014
+#: dist/js/sync-script.js:1964
+#: dist/js/sync-script.js:2921
+#: dist/js/sync-script.js:1175
+#: dist/js/sync-script.js:2035
 msgid "WP CLI sync in progress"
 msgstr ""
 
 #: assets/js/sync-ui/components/progress.js:63
-#: dist/js/sync-script.js:1923
-#: dist/js/sync-script.js:1161
+#: dist/js/sync-script.js:1966
+#: dist/js/sync-script.js:1178
 msgid "Sync in progress"
 msgstr ""
 
 #. translators: %1$s Sync start date and time.
 #: assets/js/sync-ui/components/progress.js:73
-#: dist/js/sync-script.js:1929
-#: dist/js/sync-script.js:1171
+#: dist/js/sync-script.js:1972
+#: dist/js/sync-script.js:1188
 #, js-format
 msgid "Started manually from WP CLI at <time>%s</time>."
 msgstr ""
 
 #. translators: %1$s Sync start date and time.
 #: assets/js/sync-ui/components/progress.js:79
-#: dist/js/sync-script.js:1934
-#: dist/js/sync-script.js:1177
+#: dist/js/sync-script.js:1977
+#: dist/js/sync-script.js:1194
 #, js-format
 msgid "Started automatically after a change to feature settings at <time>%s</time>."
 msgstr ""
 
 #. translators: %1$s Sync start date and time.
 #: assets/js/sync-ui/components/progress.js:85
-#: dist/js/sync-script.js:1937
-#: dist/js/sync-script.js:1183
+#: dist/js/sync-script.js:1980
+#: dist/js/sync-script.js:1200
 #, js-format
 msgid "Started automatically after installing the ElasticPress plugin at <time>%s</time>."
 msgstr ""
 
 #. translators: %1$s Sync start date and time.
 #: assets/js/sync-ui/components/progress.js:91
-#: dist/js/sync-script.js:1940
-#: dist/js/sync-script.js:1189
+#: dist/js/sync-script.js:1983
+#: dist/js/sync-script.js:1206
 #, js-format
 msgid "Started manually from the Sync page at <time>%s</time>."
 msgstr ""
 
 #. translators: %1$s Sync start date and time.
 #: assets/js/sync-ui/components/progress.js:97
-#: dist/js/sync-script.js:1943
-#: dist/js/sync-script.js:1195
+#: dist/js/sync-script.js:1986
+#: dist/js/sync-script.js:1212
 #, js-format
 msgid "Started manually from an error on the Synonyms Settings page at <time>%s</time>."
 msgstr ""
 
 #. translators: %1$s Sync start date and time.
 #: assets/js/sync-ui/components/progress.js:103
-#: dist/js/sync-script.js:1946
-#: dist/js/sync-script.js:1201
+#: dist/js/sync-script.js:1989
+#: dist/js/sync-script.js:1218
 #, js-format
 msgid "Started automatically after updating the ElasticPress plugin at <time>%s</time>."
 msgstr ""
 
 #. translators: %1$s Sync start date and time.
 #: assets/js/sync-ui/components/progress.js:109
-#: dist/js/sync-script.js:1949
-#: dist/js/sync-script.js:1207
+#: dist/js/sync-script.js:1992
+#: dist/js/sync-script.js:1224
 #, js-format
 msgid "Started on <time>%s</time>."
 msgstr ""
 
 #: assets/js/sync-ui/components/put-mapping.js:27
-#: dist/js/sync-script.js:2086
-#: dist/js/sync-script.js:1277
+#: dist/js/sync-script.js:2129
+#: dist/js/sync-script.js:1294
 msgid "Search results could be out of date or returned in different order while the sync completes."
 msgstr ""
 
 #: assets/js/sync-ui/components/put-mapping.js:37
-#: dist/js/sync-script.js:2090
-#: dist/js/sync-script.js:1287
+#: dist/js/sync-script.js:2133
+#: dist/js/sync-script.js:1304
 msgid "All indexed data on ElasticPress will be deleted without affecting anything on your WordPress website. This may take a few hours depending on the amount of content that needs to be synced and indexed. While this is happening, searches will use the default WordPress results."
 msgstr ""
 
 #: assets/js/sync-ui/components/put-mapping.js:42
-#: dist/js/sync-script.js:2092
-#: dist/js/sync-script.js:1292
+#: dist/js/sync-script.js:2135
+#: dist/js/sync-script.js:1309
 msgid "Delete all data and start fresh sync"
 msgstr ""
 
 #: assets/js/sync-ui/index.js:46
-#: dist/js/sync-script.js:5660
-#: dist/js/sync-script.js:3873
+#: dist/js/sync-script.js:5707
+#: dist/js/sync-script.js:3894
 msgid "Sync Settings"
 msgstr ""
 
 #. translators: %s: Index type. ElasticPress.io or Elasticsearch.
 #: assets/js/sync/index.js:268
-#: dist/js/sync-script.js:2612
-#: dist/js/sync-script.js:1721
+#: dist/js/sync-script.js:2659
+#: dist/js/sync-script.js:1742
 #, js-format
 msgid "Your indexing process has been stopped by WP-CLI and your %s index could be missing content. To restart indexing, please click the Start button or use WP-CLI commands to perform the reindex. Please note that search results could be incorrect or incomplete until the reindex finishes."
 msgstr ""
 
 #: assets/js/sync/index.js:276
-#: dist/js/sync-script.js:2612
-#: dist/js/sync-script.js:1729
+#: dist/js/sync-script.js:2659
+#: dist/js/sync-script.js:1750
 msgid "Sync interrupted by WP-CLI command."
 msgstr ""
 
 #: assets/js/sync/src/hooks.js:52
-#: dist/js/sync-script.js:3011
-#: dist/js/sync-script.js:2130
+#: dist/js/sync-script.js:3058
+#: dist/js/sync-script.js:2151
 msgid "ElasticPress: Unexpected response."
 msgstr ""
 
 #: assets/js/sync/src/hooks.js:68
-#: dist/js/sync-script.js:3023
-#: dist/js/sync-script.js:2146
+#: dist/js/sync-script.js:3070
+#: dist/js/sync-script.js:2167
 msgid "Permission denied. Reload the sync page and try again."
 msgstr ""
 
 #: assets/js/sync/src/hooks.js:85
-#: dist/js/sync-script.js:3035
-#: dist/js/sync-script.js:2163
+#: dist/js/sync-script.js:3082
+#: dist/js/sync-script.js:2184
 msgid "Something went wrong. Find troubleshooting steps at https://www.elasticpress.io/resources/articles/troubleshooting-guide-elasticpress-something-went-wrong-error/."
 msgstr ""
 
 #: assets/js/sync/src/hooks.js:111
-#: dist/js/sync-script.js:3056
-#: dist/js/sync-script.js:2189
+#: dist/js/sync-script.js:3103
+#: dist/js/sync-script.js:2210
 msgid "Unable to parse response. Find troubleshooting steps at https://www.elasticpress.io/resources/articles/troubleshooting-guide-elasticpress-something-went-wrong-error/."
 msgstr ""
 
@@ -4206,8 +4230,8 @@ msgstr ""
 
 #. translators: %d: Number of options in the list.
 #: assets/js/woocommerce/admin/orders/app/components/combobox.js:42
-#: dist/js/woocommerce-order-search-script.js:1132
-#: dist/js/woocommerce-order-search-script.js:1056
+#: dist/js/woocommerce-order-search-script.js:1134
+#: dist/js/woocommerce-order-search-script.js:1059
 #, js-format
 msgid "%d suggestion available, use the up and down keys to browse and the enter key to open"
 msgid_plural "%d suggestions available, use the up and down keys to browse and the enter key to open"
@@ -4216,8 +4240,8 @@ msgstr[1] ""
 
 #. translators: %1$d: Order item count. %2$s: Order time.
 #: assets/js/woocommerce/admin/orders/app/components/suggestion.js:59
-#: dist/js/woocommerce-order-search-script.js:1471
-#: dist/js/woocommerce-order-search-script.js:1327
+#: dist/js/woocommerce-order-search-script.js:1473
+#: dist/js/woocommerce-order-search-script.js:1330
 #, js-format
 msgid "%1$d item @ %2$s"
 msgid_plural "%1$d items @ %2$s"

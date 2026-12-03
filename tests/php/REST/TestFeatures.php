@@ -80,6 +80,32 @@ class TestFeatures extends \ElasticPressTest\BaseTestCase {
 					'description' => 'Test String',
 					'type'        => 'string',
 				],
+				'test-field-group'  => [
+					'description' => 'Test Field Group',
+					'type'        => 'object',
+					'properties'  => [],
+				],
+				'test-hidden'       => [
+					'description' => 'test-hidden',
+					'type'        => 'string',
+				],
+				'test-hidden-enum'  => [
+					'description' => 'test-hidden-enum',
+					'type'        => 'string',
+					'enum'        => [ 'one', 'two' ],
+				],
+				'test-hidden-int'   => [
+					'description' => 'test-hidden-int',
+					'type'        => 'integer',
+				],
+				'test-hidden-float' => [
+					'description' => 'test-hidden-float',
+					'type'        => 'number',
+				],
+				'test-hidden-bool'  => [
+					'description' => 'test-hidden-bool',
+					'type'        => 'boolean',
+				],
 			],
 		];
 
@@ -118,5 +144,105 @@ class TestFeatures extends \ElasticPressTest\BaseTestCase {
 		$this->assertEquals( 'New value', $sanitized_value );
 
 		unset( $features_instance->registered_features['test_sanitize_callback'] );
+	}
+
+	/**
+	 * Test that site administrators can use the endpoint on single site.
+	 *
+	 * @group rest
+	 * @group rest-features
+	 * @group skip-on-multi-site
+	 * @since 5.3.7
+	 */
+	public function test_check_permission_on_single_site() {
+		wp_set_current_user( $this->factory->user->create( [ 'role' => 'administrator' ] ) );
+		$this->assertTrue( ( new Features() )->check_permission() );
+
+		wp_set_current_user( $this->factory->user->create( [ 'role' => 'editor' ] ) );
+		$this->assertFalse( ( new Features() )->check_permission() );
+	}
+
+	/**
+	 * Test that, when network activated, only users with the network capability can use the endpoint.
+	 *
+	 * The site capability (given to the administrators of the site where the plugin was activated)
+	 * is not enough, as the settings apply to the whole network.
+	 *
+	 * @group rest
+	 * @group rest-features
+	 * @group skip-on-single-site
+	 * @since 5.3.7
+	 */
+	public function test_check_permission_on_network() {
+		$site_admin_id = $this->factory->user->create( [ 'role' => 'administrator' ] );
+		wp_set_current_user( $site_admin_id );
+
+		// The site capability alone is not enough.
+		$this->assertTrue( current_user_can( \ElasticPress\Utils\get_capability() ) );
+		$this->assertFalse( ( new Features() )->check_permission() );
+
+		grant_super_admin( $site_admin_id );
+		$this->assertTrue( ( new Features() )->check_permission() );
+	}
+
+	/**
+	 * Test that hidden settings are validated.
+	 *
+	 * @group rest
+	 * @group rest-features
+	 */
+	public function test_update_settings_validates_hidden_settings() {
+		$admin_id = $this->factory->user->create( [ 'role' => 'administrator' ] );
+		if ( is_multisite() ) {
+			grant_super_admin( $admin_id );
+		}
+		wp_set_current_user( $admin_id );
+
+		$request = new \WP_REST_Request( 'PUT', '/elasticpress/v1/features' );
+		$request->set_body_params( [ 'search' => [ 'synonyms_editor_mode' => '<iframe srcdoc="<script>alert(1)</script>"></iframe>' ] ] );
+		$response = rest_do_request( $request );
+
+		$this->assertSame( 400, $response->get_status() );
+		$this->assertSame( 'rest_invalid_param', $response->get_data()['code'] );
+		$this->assertNotSame( '<iframe srcdoc="<script>alert(1)</script>"></iframe>', \ElasticPress\Features::factory()->get_feature_settings_draft()['search']['synonyms_editor_mode'] ?? '' );
+
+		$request = new \WP_REST_Request( 'PUT', '/elasticpress/v1/features' );
+		$request->set_body_params( [ 'search' => [ 'synonyms_editor_mode' => 'advanced' ] ] );
+		$response = rest_do_request( $request );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( 'advanced', \ElasticPress\Features::factory()->get_feature_settings()['search']['synonyms_editor_mode'] );
+	}
+
+	/**
+	 * Test that only the fields of a field group are saved.
+	 *
+	 * @group rest
+	 * @group rest-features
+	 */
+	public function test_update_settings_saves_field_group_fields_only() {
+		$features_instance = \ElasticPress\Features::factory();
+		$features_instance->register_feature( new \ElasticPressTest\SettingsSchemaFeature() );
+
+		$request = new \WP_REST_Request( 'PUT', '/elasticpress/v1/features' );
+		$request->set_param(
+			'test_settings_schema',
+			[
+				'test-field-group' => [
+					'test-group-text' => 'Text',
+					'not-a-field'     => '<iframe></iframe>',
+				],
+			]
+		);
+
+		( new Features() )->update_settings( $request );
+
+		$draft = $features_instance->get_feature_settings_draft()['test_settings_schema'];
+
+		$this->assertSame( [ 'test-group-text' => 'Text' ], $draft['test-field-group'] );
+		$this->assertSame( 'Text', $draft['test-group-text'] );
+		$this->assertArrayNotHasKey( 'not-a-field', $draft );
+
+		unset( $features_instance->registered_features['test_settings_schema'] );
 	}
 }

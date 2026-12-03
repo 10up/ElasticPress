@@ -123,6 +123,15 @@ test.describe('Instant Results Feature', { tag: '@group1' }, () => {
 	test.afterAll(async () => {
 		await wpCli('elasticpress deactivate-feature woocommerce', true);
 		await wpCli('plugin deactivate woocommerce', true);
+
+		// Remove the Product Search widgets, so other specs do not search for products only.
+		await wpCliEval(`
+			foreach ( get_option( 'widget_block', [] ) as $number => $widget ) {
+				if ( is_array( $widget ) && false !== strpos( $widget['content'], '"post_type":"product"' ) ) {
+					WP_CLI::runcommand( "widget delete block-{$number}" );
+				}
+			}
+		`);
 	});
 
 	test.beforeEach(async ({ loggedInPage }) => {
@@ -251,7 +260,10 @@ test.describe('Instant Results Feature', { tag: '@group1' }, () => {
 				await expect(searchModal).toBeVisible(); // Should be visible immediately
 				await expect(loggedInPage).toHaveURL(/.*search=new/);
 
-				await responsePromise;
+				const response = await responsePromise;
+
+				// No Authorization header should be sent when there are no credentials.
+				expect(await response.request().headerValue('authorization')).toBeNull();
 
 				await expect(searchModal).toContainText('new');
 				// Show the number of results
@@ -334,6 +346,36 @@ test.describe('Instant Results Feature', { tag: '@group1' }, () => {
 				const searchModal = loggedInPage.locator('.ep-search-modal');
 				await expect(searchModal.locator('.ep-search-results__title')).toContainText(/\d+/);
 				await expect(searchModal).toContainText('Blog post');
+			});
+
+			test('Does not break with an unknown post type in the URL', async ({
+				loggedInPage,
+			}) => {
+				await maybeEnableFeature('instant-results');
+				await wpCli('elasticpress put-search-template', true);
+
+				await goToAdminPage(loggedInPage, 'admin.php?page=elasticpress');
+				const apiResponsePromise = loggedInPage.waitForResponse(
+					'**/wp-json/elasticpress/v1/features*',
+				);
+				await loggedInPage.getByRole('button', { name: 'Live Search' }).click();
+				await loggedInPage.getByRole('button', { name: 'Instant Results' }).click();
+				await addInstantResultFilter(loggedInPage, 'post type');
+				await loggedInPage.getByRole('button', { name: 'Save changes' }).click();
+				await apiResponsePromise;
+
+				const responsePromise = instantResultRequestPromise(loggedInPage, 'search=new');
+				await loggedInPage.goto(
+					'/?ep-search=new&ep-post_type=post,doesnotexist&ep-relation=or',
+				);
+				await responsePromise;
+
+				const searchModal = loggedInPage.locator('.ep-search-modal');
+				await expect(searchModal).toBeVisible();
+				await expect(searchModal.locator('.ep-search-results__title')).toContainText(/\d+/);
+				await expect(
+					searchModal.getByRole('button', { name: /doesnotexist/ }),
+				).toBeVisible();
 			});
 
 			test('Is possible to filter the number of results', async ({ loggedInPage }) => {
@@ -498,6 +540,8 @@ test.describe('Instant Results Feature', { tag: '@group1' }, () => {
 				await maybeEnableFeature('did-you-mean');
 
 				await wpCli('wp elasticpress sync --setup --yes');
+				// The search right after the sync can run before Elasticsearch refreshes the new index.
+				await refreshIndex('post');
 
 				/**
 				 * Perform a search.
@@ -513,6 +557,76 @@ test.describe('Instant Results Feature', { tag: '@group1' }, () => {
 				await expect(loggedInPage.locator('.ep-search-suggestion a')).toHaveText(
 					'wordpress',
 				);
+			});
+
+			test('Shows only the allowed HTML of post titles', async ({ page }) => {
+				await maybeEnableFeature('instant-results');
+
+				/*
+				 * The first title is kept by WordPress' own filtering (wp_filter_kses, used for
+				 * users without unfiltered_html). The second one is saved without filtering, to
+				 * check that formatting and classes are kept but other attributes are not.
+				 */
+				const postIds = await wpCliEval(`
+					wp_set_current_user( 0 );
+					kses_init_filters();
+					$attack_id = wp_insert_post(
+						[
+							'post_title'  => '<abbr title="Zebracorn onmouseover=window.__epxss=document.domain x=">Zebracorn sale</abbr>',
+							'post_status' => 'publish',
+						]
+					);
+
+					kses_remove_filters();
+					$formatted_id = wp_insert_post(
+						[
+							'post_title'  => 'Zebracorn <em class="ep-test-class" style="color:red" onclick="window.__epxss=1">italic</em> deal',
+							'post_status' => 'publish',
+						]
+					);
+
+					WP_CLI::runcommand( "elasticpress sync --include={$attack_id},{$formatted_id}", [ 'return' => true ] );
+					WP_CLI::runcommand( 'elasticpress put-search-template', [ 'return' => true ] );
+					echo "{$attack_id},{$formatted_id}";
+				`);
+
+				try {
+					const responsePromise = instantResultRequestPromise(page, 'search=Zebracorn');
+					await page.goto('/');
+					await searchFor(page, 'Zebracorn');
+					await responsePromise;
+
+					const titles = page.locator('.ep-search-modal .ep-search-result__title a');
+					const attack = titles.filter({ hasText: 'Zebracorn sale' });
+					const formatted = titles.filter({ hasText: 'italic' });
+
+					await expect(attack).toHaveText('Zebracorn sale');
+					await expect(formatted).toHaveText('Zebracorn italic deal');
+
+					// The attribute value stays a value, even when the search term is in it.
+					await expect(attack.locator('abbr')).toHaveAttribute(
+						'title',
+						'Zebracorn onmouseover=window.__epxss=document.domain x=',
+					);
+					await expect(titles.locator('[onmouseover], [onclick], [style]')).toHaveCount(
+						0,
+					);
+
+					// Formatting and classes are kept, and the search term is highlighted.
+					await expect(formatted.locator('em.ep-test-class')).toHaveText('italic');
+					await expect(attack.locator('mark')).toHaveText('Zebracorn');
+					await expect(formatted.locator('mark')).toHaveText('Zebracorn');
+
+					await attack.hover();
+					await formatted.locator('em').hover();
+					expect(await page.evaluate(() => (window as any).__epxss)).toBeUndefined();
+				} finally {
+					await wpCliEval(`
+						foreach ( [ ${postIds} ] as $post_id ) {
+							wp_delete_post( $post_id, true );
+						}
+					`);
+				}
 			});
 
 			test('Is possible to set the default post type from a search form', async ({

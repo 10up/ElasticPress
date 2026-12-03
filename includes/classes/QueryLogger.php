@@ -314,7 +314,7 @@ class QueryLogger {
 
 		$formatted_log = [
 			'wp_url'      => home_url( add_query_arg( [ $_GET ], $wp->request ) ), // phpcs:ignore WordPress.Security.NonceVerification
-			'es_req'      => $query['args']['method'] . ' ' . $query['url'],
+			'es_req'      => $query['args']['method'] . ' ' . Utils\redact_url_credentials( $query['url'] ),
 			'request_id'  => $request_id ?? '',
 			'timestamp'   => current_time( 'timestamp' ),
 			'query_time'  => $query_time,

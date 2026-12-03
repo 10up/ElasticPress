@@ -229,7 +229,7 @@ class InstantResults extends Feature {
 			'epInstantResults',
 			array(
 				'apiEndpoint'         => $api_endpoint,
-				'apiHost'             => ( 0 !== strpos( $api_endpoint, 'http' ) ) ? esc_url_raw( $this->host ) : '',
+				'apiHost'             => ( 0 !== strpos( $api_endpoint, 'http' ) ) ? esc_url_raw( Utils\redact_url_credentials( $this->host, true ) ) : '',
 				'argsSchema'          => $this->get_args_schema(),
 				'currencyCode'        => $this->is_woocommerce ? get_woocommerce_currency() : false,
 				'excludedPostTypes'   => $this->get_excluded_post_types(),
@@ -316,13 +316,12 @@ class InstantResults extends Feature {
 
 		$query = new \WP_Query(
 			array(
-				'ep_integrate'             => true,
-				'ep_search_template'       => true,
-				'post_status'              => array_values( $post_statuses ),
-				'post_type'                => $post_types,
-				's'                        => '{{ep_placeholder}}',
-				'ep_intercept_request'     => true,
-				'ep_skip_search_exclusion' => true,
+				'ep_integrate'         => true,
+				'ep_search_template'   => true,
+				'post_status'          => array_values( $post_statuses ),
+				'post_type'            => $post_types,
+				's'                    => '{{ep_placeholder}}',
+				'ep_intercept_request' => true,
 			)
 		);
 

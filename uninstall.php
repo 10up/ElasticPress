@@ -43,6 +43,8 @@ class EP_Uninstaller {
 		'ep_language',
 		'ep_bulk_setting',
 		'ep_sync_history',
+		'ep_pending_unindexable_documents_deletion',
+		'ep_unindexable_documents_deleted',
 
 		'elasticpress_weighting',
 

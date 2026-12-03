@@ -117,12 +117,12 @@ class Sync {
 	/**
 	 * Check that the request has permission to sync.
 	 *
+	 * When network activated, features and syncs are network-wide, so this needs the network capability.
+	 *
 	 * @return boolean
 	 */
 	public function check_permission() {
-		$capability = Utils\get_capability();
-
-		return current_user_can( $capability );
+		return current_user_can( Utils\get_admin_capability() );
 	}
 
 	/**
@@ -141,14 +141,15 @@ class Sync {
 			exit;
 		}
 
+		// Only the parameters declared in the schema are accepted; the internal arguments always win.
 		$args = array_merge(
+			array_intersect_key( $request->get_params(), $this->get_args() ),
 			[
 				'method'        => 'dashboard',
 				'network_wide'  => 0,
 				'output_method' => [ $this, 'output' ],
 				'show_errors'   => true,
-			],
-			$request->get_params()
+			]
 		);
 
 		IndexHelper::factory()->full_index( $args );

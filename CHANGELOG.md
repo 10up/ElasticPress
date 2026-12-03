@@ -14,6 +14,56 @@ All notable changes to this project will be documented in this file, per [the Ke
 ### Developer
 -->
 
+## [5.3.7] - 2026-12-03
+
+**This is a security release.** It fixes the following issue and hardens several other areas of the plugin. Updating is strongly recommended.
+
+* **Custom Search Results:** A crafted post title could make an administrator who opened it in the Custom Search Results editor send unintended requests to the WordPress REST API.
+
+### Added
+* Content indexed by a feature is deleted from the Elasticsearch index when the feature, or the setting that indexed it, is turned off (can be skipped with the new `ep_post_unindexable_documents_query` filter). Content left behind by features turned off before this version is deleted the first time an administrator opens the dashboard after the update. If the deletion keeps failing, a notice asks for a full sync. Props [@felipeelia](https://github.com/felipeelia) via [#4437](https://github.com/10up/ElasticPress/pull/4437).
+
+### Changed
+* Only `orderby` values supported by WordPress, searchable or faceted meta fields, and values allowed with the new `ep_allowed_request_orderby` filter are accepted from the URL in the main query. Sites that let visitors sort by other Elasticsearch fields through the URL need to allow them with the filter. Props [@felipeelia](https://github.com/felipeelia) via [#4436](https://github.com/10up/ElasticPress/pull/4436).
+* Taxonomy filters from the URL only apply to taxonomies that can be used as facets. Props [@felipeelia](https://github.com/felipeelia) via [#4436](https://github.com/10up/ElasticPress/pull/4436).
+* Did You Mean only suggests terms found in content the search can return (adjustable with the new `ep_search_suggestion_collate` filter), and its output is escaped. Props [@felipeelia](https://github.com/felipeelia) via [#4438](https://github.com/10up/ElasticPress/pull/4438).
+* The Related Posts REST endpoints only return related posts for posts the current user can read, return a 404 for posts that do not exist, and return at most 100 posts. Props [@felipeelia](https://github.com/felipeelia) via [#4440](https://github.com/10up/ElasticPress/pull/4440).
+* Protected Content stores a placeholder instead of the post password in the index. Posts already in the index are updated the first time an administrator opens the dashboard after the update. If that keeps failing, a notice asks for a full sync. Props [@felipeelia](https://github.com/felipeelia) via [#4444](https://github.com/10up/ElasticPress/pull/4444).
+
+### Deprecated
+* The `ep_save_feature` AJAX action. Use the `elasticpress/v1/features` REST endpoint instead. Props [@felipeelia](https://github.com/felipeelia) via [#4433](https://github.com/10up/ElasticPress/pull/4433).
+
+### Fixed
+* Dynamic bulk indexing sending a failed request's documents again with every later request, which could repeat forever. Props [@rebeccahum](https://github.com/rebeccahum) via [#4414](https://github.com/10up/ElasticPress/pull/4414).
+* Syncs counting the objects to sync again for every batch, which made each batch slow on large sites, and ending before objects that became indexable while they ran. Props [@rebeccahum](https://github.com/rebeccahum) via [#4416](https://github.com/10up/ElasticPress/pull/4416).
+* Invalid markup in the Related Posts block wrapper. Props [@felipeelia](https://github.com/felipeelia) via [#4418](https://github.com/10up/ElasticPress/pull/4418).
+* The legacy `epDataFilter` global not being applied to Autosuggest results. Props [@felipeelia](https://github.com/felipeelia) via [#4421](https://github.com/10up/ElasticPress/pull/4421).
+* `Authorization: undefined` header sent in Instant Results requests. Props [@felipeelia](https://github.com/felipeelia) via [#4422](https://github.com/10up/ElasticPress/pull/4422).
+* Fatal error when a facet parameter is sent as an array in the URL. Props [@felipeelia](https://github.com/felipeelia) via [#4423](https://github.com/10up/ElasticPress/pull/4423).
+* Instant Results crashing when the URL contains an unknown post type. Props [@felipeelia](https://github.com/felipeelia) via [#4424](https://github.com/10up/ElasticPress/pull/4424).
+* Requests to Elasticsearch dropping the URL's query parameters after the first one. Props [@felipeelia](https://github.com/felipeelia) via [#4426](https://github.com/10up/ElasticPress/pull/4426).
+* Syncs started from the dashboard reporting a different method in the first request (`dashboard`) than in the following ones (`web`). Props [@felipeelia](https://github.com/felipeelia) via [#4427](https://github.com/10up/ElasticPress/pull/4427).
+* "Exclude from search results" not applied to Instant Results (regression in 5.3.0) and to searches that fall back to MySQL. Props [@felipeelia](https://github.com/felipeelia) via [#4435](https://github.com/10up/ElasticPress/pull/4435).
+* Comments not removed from the index when moderated by users without `moderate_comments` or without a logged-in user, and not synced when their post is unpublished, trashed, or restored (adjustable with the new `ep_skip_action_sync_post_comments` filter). Props [@felipeelia](https://github.com/felipeelia) via [#4439](https://github.com/10up/ElasticPress/pull/4439).
+* Distinct meta keys missing from the Status Report. Props [@felipeelia](https://github.com/felipeelia) via [#4442](https://github.com/10up/ElasticPress/pull/4442).
+
+### Security
+* Encode the search term in the Custom Search Results preview request, preventing cross-site request forgery. Props [Santh](https://santh.dev/), [@felipeelia](https://github.com/felipeelia), and [@jeffpaul](https://github.com/jeffpaul) via [GHSA-6f8h-pg5c-p4g3](https://github.com/10up/ElasticPress/security/advisories/GHSA-6f8h-pg5c-p4g3).
+* Improved capability checks in admin request handlers and REST endpoints. Props [@felipeelia](https://github.com/felipeelia) via [#4433](https://github.com/10up/ElasticPress/pull/4433).
+* Mask credentials included in the Elasticsearch host URL wherever it is displayed. Props [@felipeelia](https://github.com/felipeelia) via [#4434](https://github.com/10up/ElasticPress/pull/4434).
+* The Sync REST endpoint only accepts its declared parameters. Props [@felipeelia](https://github.com/felipeelia) via [#4441](https://github.com/10up/ElasticPress/pull/4441).
+* Status Report values are displayed as text (fields can opt in to HTML with the new `allow_html` option), report messages are sanitized, and hidden feature settings are validated when saved. Props [@felipeelia](https://github.com/felipeelia) via [#4442](https://github.com/10up/ElasticPress/pull/4442).
+* Meta facets only list values of content the user can see, and facet blocks only render previews in the block editor. Props [@felipeelia](https://github.com/felipeelia) via [#4443](https://github.com/10up/ElasticPress/pull/4443).
+* Autosuggest and Instant Results only display inline formatting HTML in post titles (adjustable with the new `ep.titleAllowedHTML` JS filter), and highlight search terms without changing the HTML. Props [@felipeelia](https://github.com/felipeelia) via [#4445](https://github.com/10up/ElasticPress/pull/4445).
+* Bumped `fast-xml-parser` from 5.11.2 to 5.12.0. Props [@dependabot](https://github.com/dependabot) via [#4412](https://github.com/10up/ElasticPress/pull/4412).
+
+### Developer
+* Allow the WordPress version checker workflow to open issues. Props [@felipeelia](https://github.com/felipeelia) via [#4419](https://github.com/10up/ElasticPress/pull/4419).
+* Fixed flaky Instant Results e2e tests. Props [@felipeelia](https://github.com/felipeelia) via [#4425](https://github.com/10up/ElasticPress/pull/4425).
+* Fixed e2e test failures on WordPress latest. Props [@felipeelia](https://github.com/felipeelia) via [#4429](https://github.com/10up/ElasticPress/pull/4429).
+* Fixed e2e tests on WordPress 7.2. Props [@felipeelia](https://github.com/felipeelia) via [#4430](https://github.com/10up/ElasticPress/pull/4430).
+* Added a missing security contributor to the credits. Props [@jeffpaul](https://github.com/jeffpaul) via [#4415](https://github.com/10up/ElasticPress/pull/4415).
+
 ## [5.3.6] - 2026-11-11
 
 **This release includes a security fix:**
@@ -41,7 +91,7 @@ All notable changes to this project will be documented in this file, per [the Ke
 * HTML markup in the `aria-label` of Filter by Post Type and Filter by Metadata links when term counts are displayed. Props [@burhandodhy](https://github.com/burhandodhy) via [#4410](https://github.com/10up/ElasticPress/pull/4410).
 
 ### Security
-* Escape Elasticsearch errors and query log values in the Failed Queries report of the Status Report, preventing stored cross-site scripting via the `orderby` parameter. Props Duc Manh, [@felipeelia](https://github.com/felipeelia), and [@jeffpaul](https://github.com/jeffpaul) via [GHSA-6hx4-m9fj-4m2q](https://github.com/10up/ElasticPress/security/advisories/GHSA-6hx4-m9fj-4m2q).
+* Escape Elasticsearch errors and query log values in the Failed Queries report of the Status Report, preventing stored cross-site scripting via the `orderby` parameter. Props Duc Manh, [Huseyin Mertoglu](https://huseyinmertoglu.com/), [@felipeelia](https://github.com/felipeelia), and [@jeffpaul](https://github.com/jeffpaul) via [GHSA-6hx4-m9fj-4m2q](https://github.com/10up/ElasticPress/security/advisories/GHSA-6hx4-m9fj-4m2q).
 * Updated Node.js to v26.11.0 and the npm packages to their latest versions. Props [@ZacharyRener](https://github.com/ZacharyRener) via [#4374](https://github.com/10up/ElasticPress/pull/4374).
 * Bumped `fast-uri` from 3.1.7 to 3.1.8 (CVE-2026-86472). Props [@ZacharyRener](https://github.com/ZacharyRener) via [#4375](https://github.com/10up/ElasticPress/pull/4375).
 * Bumped `compression` from 1.8.1 to 1.8.2, `follow-redirects` from 1.16.0 to 1.16.3, `http-cache-semantics` from 4.2.0 to 4.3.0, `proxy-addr` from 2.0.7 to 2.0.8, `shell-quote` from 1.10.0 to 1.12.0, `simple-git` from 3.36.0 to 4.0.2, and `source-map-js` from 1.2.1 to 1.2.2. Props [@dependabot](https://github.com/dependabot) via [#4391](https://github.com/10up/ElasticPress/pull/4391) and [#4406](https://github.com/10up/ElasticPress/pull/4406).
@@ -2466,6 +2516,7 @@ This is a bug fix release with some filter additions.
 - Initial plugin release
 
 [Unreleased]: https://github.com/10up/ElasticPress/compare/trunk...develop
+[5.3.7]: https://github.com/10up/ElasticPress/compare/5.3.6...5.3.7
 [5.3.6]: https://github.com/10up/ElasticPress/compare/5.3.5...5.3.6
 [5.3.5]: https://github.com/10up/ElasticPress/compare/5.3.4...5.3.5
 [5.3.4]: https://github.com/10up/ElasticPress/compare/5.3.3...5.3.4

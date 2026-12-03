@@ -51,6 +51,7 @@ class Upgrades {
 			'4.5.0' => [ 'upgrade_4_5_0', 'init' ],
 			'4.7.0' => [ 'upgrade_4_7_0', 'init' ],
 			'5.0.0' => [ 'upgrade_5_0_0', 'init' ],
+			'5.3.7' => [ 'upgrade_5_3_7', 'init' ],
 		];
 
 		array_walk( $routines, [ $this, 'run_upgrade_routine' ] );
@@ -68,6 +69,9 @@ class Upgrades {
 		Utils\update_option( 'ep_version', sanitize_text_field( EP_VERSION ) );
 
 		add_filter( 'ep_admin_notices', [ $this, 'resync_notice_4_0_0_instant_results' ] );
+
+		add_action( 'admin_init', [ $this, 'maybe_replace_indexed_post_passwords' ] );
+		add_action( 'ep_sync_put_mapping', [ $this, 'clear_post_passwords_replacement' ], 10, 2 );
 	}
 
 	/**
@@ -285,6 +289,230 @@ class Upgrades {
 			Utils\delete_option( 'ep_last_index' );
 			Utils\update_option( 'ep_sync_history', [ $last_sync ] );
 		}
+	}
+
+	/**
+	 * Upgrade routine of v5.3.7.
+	 *
+	 * - Flag documents left behind by features deactivated before 5.3.7, like drafts indexed by
+	 *   Protected Content, to be deleted in the next admin request of a user who can manage ElasticPress.
+	 * - Remove meta facet values cached before 5.3.7, as they were not filtered by post status.
+	 *   Transients stored in an external object cache can't be listed, but they are not used anymore.
+	 * - Flag post passwords indexed by Protected Content to be replaced with a placeholder.
+	 *   The replacement can take a while, so it runs in a request of a user who can manage ElasticPress.
+	 *
+	 * @see Features::maybe_delete_unindexable_documents()
+	 * @see Upgrades::maybe_replace_indexed_post_passwords()
+	 */
+	public function upgrade_5_3_7() {
+		if ( ! Utils\get_option( 'ep_pending_unindexable_documents_deletion' ) ) {
+			Utils\update_option( 'ep_pending_unindexable_documents_deletion', time() );
+		}
+
+		if ( ! Utils\get_option( 'ep_pending_post_passwords_replacement' ) ) {
+			Utils\update_option( 'ep_pending_post_passwords_replacement', true );
+		}
+
+		if ( defined( 'EP_IS_NETWORK' ) && EP_IS_NETWORK ) {
+			$sites = \get_sites(
+				[
+					'fields' => 'ids',
+					'number' => 0,
+				]
+			);
+			foreach ( $sites as $site_id ) {
+				switch_to_blog( $site_id );
+				$this->delete_meta_facet_values_transients();
+				restore_current_blog();
+			}
+		} else {
+			$this->delete_meta_facet_values_transients();
+		}
+	}
+
+	/**
+	 * Delete all meta facet values transients of the current site.
+	 *
+	 * @since 5.3.7
+	 */
+	protected function delete_meta_facet_values_transients() {
+		global $wpdb;
+
+		$transients = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->prepare(
+				"SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s",
+				$wpdb->esc_like( '_transient_' . \ElasticPress\Feature\Facets\Types\Meta\FacetType::TRANSIENT_PREFIX ) . '%'
+			)
+		);
+
+		foreach ( $transients as $transient ) {
+			delete_transient( substr( $transient, strlen( '_transient_' ) ) );
+		}
+	}
+
+	/**
+	 * Replace indexed post passwords, if flagged by the 5.3.7 upgrade routine and the user can manage ElasticPress.
+	 *
+	 * Runs in admin requests (not AJAX), for up to 10 sites per request. A site whose replacement is not accepted
+	 * by Elasticsearch is tried again later (see `Utils\get_index_cleanup_next_attempt()`). After its last attempt,
+	 * a notice asks for a full sync.
+	 *
+	 * @since 5.3.7
+	 */
+	public function maybe_replace_indexed_post_passwords() {
+		$state = Utils\get_option( 'ep_pending_post_passwords_replacement' );
+		if ( ! $state || wp_doing_ajax() || ! current_user_can( Utils\get_capability() ) ) {
+			return;
+		}
+
+		$post_indexable = Indexables::factory()->get( 'post' );
+
+		// Without a host, nothing was indexed.
+		if ( ! Utils\get_host() || ! $post_indexable ) {
+			Utils\delete_option( 'ep_pending_post_passwords_replacement' );
+			return;
+		}
+
+		/*
+		 * Without Protected Content, documents with a password are deleted with the other documents that are not
+		 * indexable anymore (see `Post::delete_unindexable_documents()`). Updating them at the same time would make
+		 * that deletion skip them, so leave them to it, unless code changes what it deletes.
+		 */
+		$protected_content = Features::factory()->get_registered_feature( 'protected_content' );
+		if (
+			( ! $protected_content || ! $protected_content->is_active() ) &&
+			! has_filter( 'ep_post_unindexable_documents_query' )
+		) {
+			Utils\delete_option( 'ep_pending_post_passwords_replacement' );
+			return;
+		}
+
+		if ( ! is_array( $state ) ) {
+			$blog_ids = ( defined( 'EP_IS_NETWORK' ) && EP_IS_NETWORK ) ?
+				\get_sites(
+					[
+						'fields' => 'ids',
+						'number' => 0,
+					]
+				) :
+				[ get_current_blog_id() ];
+
+			$state = [
+				'sites'        => array_fill_keys( array_map( 'intval', $blog_ids ), 0 ),
+				'next_attempt' => 0,
+			];
+		}
+
+		if ( $state['next_attempt'] > time() ) {
+			return;
+		}
+
+		$batch = array_slice( $state['sites'], 0, 10, true );
+
+		// Store the attempts first, so they are not sent again by concurrent requests, or if this one does not finish.
+		$last_attempt = 0;
+		foreach ( $batch as $blog_id => $attempts ) {
+			// The last attempt did not finish, for example because the request timed out.
+			if ( $attempts && ! Utils\get_index_cleanup_next_attempt( $attempts ) ) {
+				unset( $batch[ $blog_id ], $state['sites'][ $blog_id ] );
+				Utils\add_failed_index_cleanup( 'post_passwords', $blog_id );
+				continue;
+			}
+
+			$batch[ $blog_id ]          = $attempts + 1;
+			$state['sites'][ $blog_id ] = $attempts + 1;
+			$last_attempt               = max( $last_attempt, $attempts + 1 );
+		}
+
+		$next_attempt          = Utils\get_index_cleanup_next_attempt( $last_attempt );
+		$state['next_attempt'] = $next_attempt ? $next_attempt : time() + HOUR_IN_SECONDS;
+		Utils\update_option( 'ep_pending_post_passwords_replacement', $state );
+
+		$any_failed = false;
+		foreach ( $batch as $blog_id => $attempts ) {
+			if ( $this->replace_indexed_post_passwords( $post_indexable, $blog_id ) ) {
+				unset( $state['sites'][ $blog_id ] );
+				continue;
+			}
+
+			if ( Utils\get_index_cleanup_next_attempt( $attempts ) ) {
+				$any_failed = true;
+				continue;
+			}
+
+			unset( $state['sites'][ $blog_id ] );
+			Utils\add_failed_index_cleanup( 'post_passwords', $blog_id );
+		}
+
+		if ( empty( $state['sites'] ) ) {
+			Utils\delete_option( 'ep_pending_post_passwords_replacement' );
+			return;
+		}
+
+		// Without failures, the next sites are handled in the next admin request.
+		if ( ! $any_failed ) {
+			$state['next_attempt'] = 0;
+		}
+
+		Utils\update_option( 'ep_pending_post_passwords_replacement', $state );
+	}
+
+	/**
+	 * Replace post passwords stored in the posts index of a site with a placeholder.
+	 *
+	 * The update runs in the background in Elasticsearch.
+	 *
+	 * @since 5.3.7
+	 * @param Indexable $post_indexable Post indexable.
+	 * @param int       $blog_id        Site ID.
+	 * @return bool Whether Elasticsearch accepted the update, or there is no index to update.
+	 */
+	protected function replace_indexed_post_passwords( Indexable $post_indexable, int $blog_id ): bool {
+		$index_name = $post_indexable->get_index_name( $blog_id );
+		if ( ! $index_name ) {
+			return true;
+		}
+
+		$response = Elasticsearch::factory()->update_by_query(
+			$index_name,
+			[ 'exists' => [ 'field' => 'post_password' ] ],
+			[
+				'source' => 'if (ctx._source.post_password == params.placeholder) { ctx.op = "noop" } else { ctx._source.post_password = params.placeholder }',
+				'lang'   => 'painless',
+				'params' => [ 'placeholder' => \ElasticPress\Feature\ProtectedContent\ProtectedContent::POST_PASSWORD_PLACEHOLDER ],
+			],
+			false
+		);
+
+		// A 404 means the index does not exist, so there is nothing to update.
+		return ! is_wp_error( $response ) || 404 === ( $response->get_error_data()['status'] ?? 0 );
+	}
+
+	/**
+	 * After a sync deletes and recreates the posts index of a site, its passwords don't need to be replaced.
+	 *
+	 * @since 5.3.7
+	 * @param array     $index_meta Index meta information.
+	 * @param Indexable $indexable  Indexable object.
+	 */
+	public function clear_post_passwords_replacement( $index_meta, $indexable ) {
+		if ( ! $indexable instanceof Indexable || 'post' !== $indexable->slug ) {
+			return;
+		}
+
+		$state = Utils\get_option( 'ep_pending_post_passwords_replacement' );
+		if ( ! is_array( $state ) || ! isset( $state['sites'][ get_current_blog_id() ] ) ) {
+			return;
+		}
+
+		unset( $state['sites'][ get_current_blog_id() ] );
+
+		if ( empty( $state['sites'] ) ) {
+			Utils\delete_option( 'ep_pending_post_passwords_replacement' );
+			return;
+		}
+
+		Utils\update_option( 'ep_pending_post_passwords_replacement', $state );
 	}
 
 	/**

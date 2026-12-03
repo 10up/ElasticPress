@@ -2,7 +2,8 @@
   "config": {
     "WP_DEBUG": true,
     "WP_DEBUG_DISPLAY": true,
-    "WP_DISABLE_FATAL_ERROR_HANDLER": true
+    "WP_DISABLE_FATAL_ERROR_HANDLER": true,
+    "WP_MEMORY_LIMIT": "256M"
   },
   "port": 8889,
   "testsEnvironment": false,

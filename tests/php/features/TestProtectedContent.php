@@ -263,9 +263,9 @@ class TestProtectedContent extends BaseTestCase {
 		// Check if ES post sync filter has been triggered
 		$this->assertNotEmpty( $this->applied_filters['ep_post_sync_args'] );
 
-		// Check if password was synced
+		// Check if the password placeholder was synced
 		$post = ElasticPress\Indexables::factory()->get( 'post' )->get( $post_id );
-		$this->assertEquals( 'test', $post['post_password'] );
+		$this->assertSame( '1', $post['post_password'] );
 
 		// Remove password from post
 		wp_update_post(
@@ -296,8 +296,8 @@ class TestProtectedContent extends BaseTestCase {
 
 		$post = ElasticPress\Indexables::factory()->get( 'post' )->get( $post_id );
 
-		// Check if password was added back on sync
-		$this->assertEquals( 'test', $post['post_password'] );
+		// Check if the password placeholder was added back on sync
+		$this->assertSame( '1', $post['post_password'] );
 	}
 
 	/**
@@ -920,5 +920,40 @@ class TestProtectedContent extends BaseTestCase {
 			global $wp_post_statuses;
 			unset( $wp_post_statuses[ $custom_status ] );
 		}
+	}
+
+	/**
+	 * Check that posts returned by Elasticsearch have the real password, not the indexed placeholder
+	 *
+	 * @since 5.3.7
+	 * @group protected-content
+	 */
+	public function test_search_results_have_real_post_password() {
+		ElasticPress\Features::factory()->activate_feature( 'protected_content' );
+		ElasticPress\Features::factory()->setup_features();
+
+		$protected_id = $this->ep_factory->post->create(
+			[
+				'post_title'    => 'findmetitle protected',
+				'post_password' => 'my-secret',
+			]
+		);
+		$public_id    = $this->ep_factory->post->create( [ 'post_title' => 'findmetitle public' ] );
+		ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		$this->assertSame( '1', ElasticPress\Indexables::factory()->get( 'post' )->get( $protected_id )['post_password'] );
+
+		$query = new \WP_Query(
+			[
+				'ep_integrate' => true,
+				's'            => 'findmetitle',
+			]
+		);
+
+		$this->assertTrue( $query->elasticsearch_success );
+
+		$passwords = wp_list_pluck( $query->posts, 'post_password', 'ID' );
+		$this->assertSame( 'my-secret', $passwords[ $protected_id ] );
+		$this->assertSame( '', $passwords[ $public_id ] );
 	}
 }

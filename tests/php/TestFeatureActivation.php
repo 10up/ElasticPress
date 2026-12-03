@@ -587,4 +587,300 @@ class TestFeatureActivation extends BaseTestCase {
 		ElasticPress\Features::factory()->handle_feature_activation();
 		set_current_screen( 'front' );
 	}
+
+	/**
+	 * Test that deactivating a feature deletes documents that are not indexable anymore, once, in the admin
+	 *
+	 * @since 5.3.7
+	 * @group feature-activation
+	 */
+	public function test_deactivation_deletes_unindexable_documents() {
+		// Set by the 5.3.7 upgrade routine when the tests start.
+		ElasticPress\Utils\delete_option( 'ep_pending_unindexable_documents_deletion' );
+
+		$deletions       = 0;
+		$count_deletions = function ( $query ) use ( &$deletions ) {
+			++$deletions;
+			return $query;
+		};
+		add_filter( 'ep_post_unindexable_documents_query', $count_deletions );
+
+		$features = Features::factory();
+		$features->activate_feature( 'protected_content' );
+		$features->maybe_delete_unindexable_documents();
+		$this->assertSame( 0, $deletions );
+
+		$features->deactivate_feature( 'protected_content' );
+
+		// Users who can't manage ElasticPress don't trigger the deletion.
+		wp_set_current_user( $this->factory->user->create( [ 'role' => 'editor' ] ) );
+		$features->maybe_delete_unindexable_documents();
+		$this->assertSame( 0, $deletions );
+
+		wp_set_current_user( $this->factory->user->create( [ 'role' => 'administrator' ] ) );
+		if ( is_multisite() ) {
+			grant_super_admin( get_current_user_id() );
+		}
+		$features->maybe_delete_unindexable_documents();
+		$this->assertSame( 1, $deletions );
+
+		// It runs only once.
+		$features->maybe_delete_unindexable_documents();
+		$this->assertSame( 1, $deletions );
+	}
+
+	/**
+	 * Test that turning off a setting that requires a sync also deletes documents that are not indexable anymore
+	 *
+	 * @since 5.3.7
+	 * @group feature-activation
+	 */
+	public function test_setting_deactivation_deletes_unindexable_documents() {
+		// Set by the 5.3.7 upgrade routine when the tests start.
+		ElasticPress\Utils\delete_option( 'ep_pending_unindexable_documents_deletion' );
+
+		$features = Features::factory();
+		$features->update_feature(
+			'woocommerce',
+			[
+				'active' => true,
+				'orders' => '1',
+			]
+		);
+		$this->assertFalse( ElasticPress\Utils\get_option( 'ep_pending_unindexable_documents_deletion' ) );
+
+		$features->update_feature( 'woocommerce', [ 'orders' => '0' ] );
+		$this->assertNotEmpty( ElasticPress\Utils\get_option( 'ep_pending_unindexable_documents_deletion' ) );
+	}
+
+	/**
+	 * Test that a deletion Elasticsearch does not accept is tried again later, up to 5 times, and then a full sync is asked for
+	 *
+	 * @since 5.3.7
+	 * @group feature-activation
+	 */
+	public function test_unindexable_documents_deletion_retries_and_gives_up() {
+		$this->log_in_as_manager();
+		ElasticPress\Utils\update_option( 'ep_pending_unindexable_documents_deletion', time() );
+
+		$requests = $this->fail_requests_to( '_delete_by_query', 500 );
+		$features = Features::factory();
+
+		for ( $attempt = 1; $attempt <= 5; $attempt++ ) {
+			$features->maybe_delete_unindexable_documents();
+			$this->assertSame( $attempt, $requests->count, "Attempt {$attempt} was not sent." );
+
+			// Nothing is sent before the next attempt is due.
+			$features->maybe_delete_unindexable_documents();
+			$this->assertSame( $attempt, $requests->count );
+
+			if ( $attempt < 5 ) {
+				$this->assertSame( [], ElasticPress\Utils\get_failed_index_cleanups() );
+				$this->make_next_deletion_attempt_due();
+			}
+		}
+
+		// After the 5th failure, it is not tried again and a full sync is asked for.
+		$this->assertSame( [ 'unindexable_documents' => [ get_current_blog_id() ] ], ElasticPress\Utils\get_failed_index_cleanups() );
+		$this->assertFalse( get_option( 'ep_unindexable_documents_deletion_retry' ) );
+
+		$features->maybe_delete_unindexable_documents();
+		$this->assertSame( 5, $requests->count );
+	}
+
+	/**
+	 * Test that the waiting time between attempts grows
+	 *
+	 * @since 5.3.7
+	 * @group feature-activation
+	 */
+	public function test_unindexable_documents_deletion_waits_longer_after_each_failure() {
+		$this->log_in_as_manager();
+		ElasticPress\Utils\update_option( 'ep_pending_unindexable_documents_deletion', time() );
+		$this->fail_requests_to( '_delete_by_query', 429 );
+
+		$expected_waits = [ 30 * MINUTE_IN_SECONDS, 2 * HOUR_IN_SECONDS, 12 * HOUR_IN_SECONDS, DAY_IN_SECONDS ];
+		foreach ( $expected_waits as $expected_wait ) {
+			Features::factory()->maybe_delete_unindexable_documents();
+
+			$retry = get_option( 'ep_unindexable_documents_deletion_retry' );
+			$this->assertEqualsWithDelta( time() + $expected_wait, $retry['next_attempt'], 5 );
+
+			$this->make_next_deletion_attempt_due();
+		}
+	}
+
+	/**
+	 * Test that a missing index counts as done, without asking for a full sync
+	 *
+	 * @since 5.3.7
+	 * @group feature-activation
+	 */
+	public function test_unindexable_documents_deletion_without_index() {
+		$this->log_in_as_manager();
+		$pending = time();
+		ElasticPress\Utils\update_option( 'ep_pending_unindexable_documents_deletion', $pending );
+
+		$requests = $this->fail_requests_to( '_delete_by_query', 404 );
+
+		Features::factory()->maybe_delete_unindexable_documents();
+
+		$this->assertSame( 1, $requests->count );
+		$this->assertSame( $pending, (int) get_option( 'ep_unindexable_documents_deleted' ) );
+		$this->assertSame( [], ElasticPress\Utils\get_failed_index_cleanups() );
+	}
+
+	/**
+	 * Test that AJAX requests, like the Heartbeat, do not send the deletion
+	 *
+	 * @since 5.3.7
+	 * @group feature-activation
+	 */
+	public function test_unindexable_documents_deletion_skips_ajax() {
+		$this->log_in_as_manager();
+		ElasticPress\Utils\update_option( 'ep_pending_unindexable_documents_deletion', time() );
+
+		$requests = $this->fail_requests_to( '_delete_by_query', 500 );
+		add_filter( 'wp_doing_ajax', '__return_true' );
+
+		Features::factory()->maybe_delete_unindexable_documents();
+
+		remove_filter( 'wp_doing_ajax', '__return_true' );
+
+		$this->assertSame( 0, $requests->count );
+		$this->assertFalse( get_option( 'ep_unindexable_documents_deletion_retry' ) );
+	}
+
+	/**
+	 * Test that, if the last attempt did not finish (a timeout, for example), a full sync is asked for without sending it again
+	 *
+	 * @since 5.3.7
+	 * @group feature-activation
+	 */
+	public function test_unindexable_documents_deletion_gives_up_after_unfinished_last_attempt() {
+		$this->log_in_as_manager();
+		$pending = time();
+		ElasticPress\Utils\update_option( 'ep_pending_unindexable_documents_deletion', $pending );
+		update_option(
+			'ep_unindexable_documents_deletion_retry',
+			[
+				'pending'      => $pending,
+				'attempts'     => 5,
+				'next_attempt' => time() - 1,
+			]
+		);
+
+		$requests = $this->fail_requests_to( '_delete_by_query', 500 );
+
+		Features::factory()->maybe_delete_unindexable_documents();
+
+		$this->assertSame( 0, $requests->count );
+		$this->assertSame( [ 'unindexable_documents' => [ get_current_blog_id() ] ], ElasticPress\Utils\get_failed_index_cleanups() );
+	}
+
+	/**
+	 * Test that a new deactivation starts counting the attempts again
+	 *
+	 * @since 5.3.7
+	 * @group feature-activation
+	 */
+	public function test_unindexable_documents_deletion_restarts_for_new_deactivation() {
+		$this->log_in_as_manager();
+		update_option(
+			'ep_unindexable_documents_deletion_retry',
+			[
+				'pending'      => time() - 100,
+				'attempts'     => 4,
+				'next_attempt' => time() + HOUR_IN_SECONDS,
+			]
+		);
+		ElasticPress\Utils\update_option( 'ep_pending_unindexable_documents_deletion', time() );
+
+		$requests = $this->fail_requests_to( '_delete_by_query', 500 );
+
+		Features::factory()->maybe_delete_unindexable_documents();
+
+		$this->assertSame( 1, $requests->count );
+		$this->assertSame( 1, get_option( 'ep_unindexable_documents_deletion_retry' )['attempts'] );
+	}
+
+	/**
+	 * Test that deleting and recreating the posts index in a sync clears the pending deletion and the full sync request
+	 *
+	 * @since 5.3.7
+	 * @group feature-activation
+	 */
+	public function test_sync_put_mapping_clears_unindexable_documents_deletion() {
+		$pending = time();
+		ElasticPress\Utils\update_option( 'ep_pending_unindexable_documents_deletion', $pending );
+		update_option( 'ep_unindexable_documents_deletion_retry', [ 'pending' => $pending ] );
+		ElasticPress\Utils\add_failed_index_cleanup( 'unindexable_documents', get_current_blog_id() );
+		ElasticPress\Utils\update_option( 'ep_hide_index_cleanup_failed_notice', true );
+
+		// Other indexables don't clear it.
+		do_action( 'ep_sync_put_mapping', [], ElasticPress\Indexables::factory()->get( 'term' ), true );
+		$this->assertNotEmpty( ElasticPress\Utils\get_failed_index_cleanups() );
+
+		do_action( 'ep_sync_put_mapping', [], ElasticPress\Indexables::factory()->get( 'post' ), true );
+
+		$this->assertSame( [], ElasticPress\Utils\get_failed_index_cleanups() );
+		$this->assertSame( $pending, (int) get_option( 'ep_unindexable_documents_deleted' ) );
+		$this->assertFalse( get_option( 'ep_unindexable_documents_deletion_retry' ) );
+		$this->assertFalse( ElasticPress\Utils\get_option( 'ep_hide_index_cleanup_failed_notice' ) );
+	}
+
+	/**
+	 * Log in as a user who can manage ElasticPress.
+	 */
+	protected function log_in_as_manager() {
+		wp_set_current_user( $this->factory->user->create( [ 'role' => 'administrator' ] ) );
+		if ( is_multisite() ) {
+			grant_super_admin( get_current_user_id() );
+		}
+	}
+
+	/**
+	 * Answer requests whose URL contains a string with an HTTP status, without sending them.
+	 *
+	 * @param string $url_part Part of the URL.
+	 * @param int    $status   HTTP status code.
+	 * @return object Object whose `count` property has the number of answered requests.
+	 */
+	protected function fail_requests_to( string $url_part, int $status ) {
+		$requests = (object) [ 'count' => 0 ];
+
+		add_filter(
+			'pre_http_request',
+			function ( $response, $args, $url ) use ( $url_part, $status, $requests ) {
+				if ( false === strpos( $url, $url_part ) ) {
+					return $response;
+				}
+
+				++$requests->count;
+
+				return [
+					'headers'  => [],
+					'body'     => '{"error":"test"}',
+					'response' => [
+						'code'    => $status,
+						'message' => 'Test',
+					],
+					'cookies'  => [],
+				];
+			},
+			10,
+			3
+		);
+
+		return $requests;
+	}
+
+	/**
+	 * Make the next attempt of the deletion due now.
+	 */
+	protected function make_next_deletion_attempt_due() {
+		$retry                 = get_option( 'ep_unindexable_documents_deletion_retry' );
+		$retry['next_attempt'] = time() - 1;
+		update_option( 'ep_unindexable_documents_deletion_retry', $retry );
+	}
 }

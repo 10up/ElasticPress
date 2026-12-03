@@ -616,6 +616,90 @@ class Elasticsearch {
 	}
 
 	/**
+	 * Delete all documents matching a query.
+	 *
+	 * @since 5.3.7
+	 * @param string $index               Index name.
+	 * @param array  $query               Elasticsearch query clause.
+	 * @param bool   $wait_for_completion Whether Elasticsearch should finish the deletion before responding.
+	 *                                    If false, it runs in the background and the response has a task ID.
+	 * @return array|\WP_Error The decoded response, or an error with the HTTP status code (if any) in its data.
+	 */
+	public function delete_by_query( string $index, array $query, bool $wait_for_completion = true ) {
+		$path = $index . '/_delete_by_query?conflicts=proceed&wait_for_completion=' . ( $wait_for_completion ? 'true' : 'false' );
+
+		$request_args = [
+			'method' => 'POST',
+			'body'   => wp_json_encode( [ 'query' => $query ] ),
+		];
+
+		$request = $this->remote_request( $path, $request_args, [], 'delete_by_query' );
+
+		return $this->get_by_query_response( $request, 'ep_delete_by_query_failed' );
+	}
+
+	/**
+	 * Update all documents matching a query with a script.
+	 *
+	 * @since 5.3.7
+	 * @param string $index               Index name.
+	 * @param array  $query               Elasticsearch query clause.
+	 * @param array  $script              Script, with its code in `source` (sent as `inline` to Elasticsearch
+	 *                                    versions before 5.6), and optionally `lang` and `params`.
+	 * @param bool   $wait_for_completion Whether Elasticsearch should finish the update before responding.
+	 *                                    If false, it runs in the background and the response has a task ID.
+	 * @return array|\WP_Error The decoded response, or an error with the HTTP status code (if any) in its data.
+	 */
+	public function update_by_query( string $index, array $query, array $script, bool $wait_for_completion = true ) {
+		$es_version = (string) $this->get_elasticsearch_version();
+		if ( isset( $script['source'] ) && $es_version && version_compare( $es_version, '5.6', '<' ) ) {
+			$script['inline'] = $script['source'];
+			unset( $script['source'] );
+		}
+
+		$path = $index . '/_update_by_query?conflicts=proceed&wait_for_completion=' . ( $wait_for_completion ? 'true' : 'false' );
+
+		$request_args = [
+			'method' => 'POST',
+			'body'   => wp_json_encode(
+				[
+					'query'  => $query,
+					'script' => $script,
+				]
+			),
+		];
+
+		$request = $this->remote_request( $path, $request_args, [], 'update_by_query' );
+
+		return $this->get_by_query_response( $request, 'ep_update_by_query_failed' );
+	}
+
+	/**
+	 * Get the result of a delete or update by query request.
+	 *
+	 * @since 5.3.7
+	 * @param array|\WP_Error $request    Request response.
+	 * @param string          $error_code Error code used if Elasticsearch did not answer with a 200.
+	 * @return array|\WP_Error The decoded response, or an error with the HTTP status code (if any) in its data.
+	 */
+	protected function get_by_query_response( $request, string $error_code ) {
+		if ( is_wp_error( $request ) ) {
+			return $request;
+		}
+
+		$status = (int) wp_remote_retrieve_response_code( $request );
+		if ( 200 !== $status ) {
+			return new \WP_Error(
+				$error_code,
+				wp_remote_retrieve_body( $request ),
+				[ 'status' => $status ]
+			);
+		}
+
+		return json_decode( wp_remote_retrieve_body( $request ), true );
+	}
+
+	/**
 	 * Add appropriate headers to request
 	 *
 	 * @since 1.4
@@ -1311,7 +1395,7 @@ class Elasticsearch {
 			 * @param  {array} $args Request arguments
 			 * @return {string} New url
 			 */
-			$query['url'] = apply_filters( 'ep_pre_request_url', esc_url( trailingslashit( $query['host'] ) . $path ), $failures, $query['host'], $path, $args );
+			$query['url'] = apply_filters( 'ep_pre_request_url', esc_url_raw( trailingslashit( $query['host'] ) . $path ), $failures, $query['host'], $path, $args );
 
 			/**
 			 * Filter whether remote request should be intercepted
