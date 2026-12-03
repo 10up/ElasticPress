@@ -117,12 +117,12 @@ class Sync {
 	/**
 	 * Check that the request has permission to sync.
 	 *
+	 * When network activated, features and syncs are network-wide, so this needs the network capability.
+	 *
 	 * @return boolean
 	 */
 	public function check_permission() {
-		$capability = Utils\get_capability();
-
-		return current_user_can( $capability );
+		return current_user_can( Utils\get_admin_capability() );
 	}
 
 	/**

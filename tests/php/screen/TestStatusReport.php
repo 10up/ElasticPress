@@ -16,6 +16,7 @@ use ElasticPress\Utils;
  * Test the Status Report class
  */
 class TestStatusReport extends WP_Ajax_UnitTestCase {
+	use UserHelpers;
 
 	/**
 	 * Test the default behavior of the get_reports method
@@ -585,6 +586,8 @@ class TestStatusReport extends WP_Ajax_UnitTestCase {
 	public function test_not_instance_of_ajax_report() {
 		add_action( 'wp_ajax_ep_load_groups', [ new StatusReport(), 'action_wp_ajax_ep_load_groups' ] );
 
+		$this->log_in_as_admin();
+
 		$_POST['ep-status-report-nonce'] = wp_create_nonce( 'ep-status-report-nonce' );
 		$_POST['report']                 = 'indices';
 
@@ -605,6 +608,8 @@ class TestStatusReport extends WP_Ajax_UnitTestCase {
 	 */
 	public function test_report_not_found_ajax_report() {
 		add_action( 'wp_ajax_ep_load_groups', [ new StatusReport(), 'action_wp_ajax_ep_load_groups' ] );
+
+		$this->log_in_as_admin();
 
 		$_POST['ep-status-report-nonce'] = wp_create_nonce( 'ep-status-report-nonce' );
 		$_POST['report']                 = 'not-valid';
@@ -627,6 +632,8 @@ class TestStatusReport extends WP_Ajax_UnitTestCase {
 	public function test_valid_report_ajax_report() {
 		add_action( 'wp_ajax_ep_load_groups', [ new StatusReport(), 'action_wp_ajax_ep_load_groups' ] );
 
+		$this->log_in_as_admin();
+
 		$_POST['ep-status-report-nonce'] = wp_create_nonce( 'ep-status-report-nonce' );
 		$_POST['report']                 = 'indexable';
 
@@ -638,5 +645,31 @@ class TestStatusReport extends WP_Ajax_UnitTestCase {
 			$this->assertArrayHasKey( 'messages', $response['data'] );
 			return;
 		}
+	}
+
+	/**
+	 * Test ajax report handler with a user without the capability.
+	 *
+	 * @group status-report
+	 * @since 5.3.7
+	 */
+	public function test_ajax_report_requires_capability() {
+		add_action( 'wp_ajax_ep_load_groups', [ new StatusReport(), 'action_wp_ajax_ep_load_groups' ] );
+
+		wp_set_current_user( $this->factory->user->create( [ 'role' => 'editor' ] ) );
+
+		$_POST['ep-status-report-nonce'] = wp_create_nonce( 'ep-status-report-nonce' );
+		$_POST['report']                 = 'indexable';
+
+		try {
+			$this->_handleAjax( 'ep_load_groups' );
+		} catch ( \WPAjaxDieContinueException $e ) {
+			unset( $e );
+		}
+
+		$response = json_decode( $this->_last_response, true );
+
+		$this->assertFalse( $response['success'] );
+		$this->assertSame( 'Sorry, you are not allowed to do that.', $response['data']['message'] );
 	}
 }

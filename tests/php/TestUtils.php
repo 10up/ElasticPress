@@ -754,4 +754,24 @@ class TestUtils extends BaseTestCase {
 		$this->assertSame( array_slice( $post_ids, 0, 3 ), Utils\get_term_object_ids( [ $term_1, $term_2 ], 'post_tag', 3 ) );
 		$this->assertSame( $post_ids, Utils\get_term_object_ids( [ $term_1, $term_2 ], 'post_tag' ) );
 	}
+
+	/**
+	 * Test the `get_admin_capability` function.
+	 *
+	 * @group utils
+	 * @since 5.3.7
+	 */
+	public function test_get_admin_capability() {
+		$expected = is_multisite() ? 'manage_network_elasticpress' : 'manage_elasticpress';
+		$this->assertSame( $expected, Utils\get_admin_capability() );
+
+		// The context is passed to the filter of the capability in use.
+		$filter = function ( $capability, $context ) {
+			return 'synonyms' === $context ? 'custom_capability' : $capability;
+		};
+		add_filter( is_multisite() ? 'ep_network_capability' : 'ep_capability', $filter, 10, 2 );
+
+		$this->assertSame( 'custom_capability', Utils\get_admin_capability( 'synonyms' ) );
+		$this->assertSame( $expected, Utils\get_admin_capability() );
+	}
 }

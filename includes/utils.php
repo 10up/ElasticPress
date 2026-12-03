@@ -106,6 +106,20 @@ function get_network_capability( string $context = '' ): string {
 }
 
 /**
+ * Get the WP capability needed to use the ElasticPress admin screens and the settings they manage
+ *
+ * When ElasticPress is network activated, those settings (features, sync, etc.) apply to the whole
+ * network, so the network capability is needed. Otherwise, the site capability.
+ *
+ * @since 5.3.7
+ * @param string $context Context for the capability. Defaults to empty string.
+ * @return string
+ */
+function get_admin_capability( string $context = '' ): string {
+	return ( defined( 'EP_IS_NETWORK' ) && EP_IS_NETWORK ) ? get_network_capability( $context ) : get_capability( $context );
+}
+
+/**
  * Get mapped capabilities for post types
  *
  * @since 4.5.0, 5.1.0 added $context

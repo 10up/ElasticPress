@@ -126,4 +126,36 @@ class TestInstaller extends BaseTestCase {
 
 		$this->assertEquals( 3, $install_status );
 	}
+
+	/**
+	 * Test that the features selected during the install are only saved for users with the capability
+	 *
+	 * @group installer
+	 * @since 5.3.7
+	 */
+	public function test_maybe_set_features_requires_capability() {
+		ElasticPress\Features::factory()->activate_feature( 'search' );
+
+		wp_set_current_user( $this->factory->user->create( [ 'role' => 'editor' ] ) );
+
+		$_POST['ep_install_page_nonce'] = wp_create_nonce( 'ep_install_page' );
+		$_POST['features']              = [ 'protected_content' ];
+
+		ElasticPress\Installer::factory()->maybe_set_features();
+
+		$this->assertTrue( ElasticPress\Features::factory()->get_registered_feature( 'search' )->is_active() );
+		$this->assertFalse( ElasticPress\Features::factory()->get_registered_feature( 'protected_content' )->is_active() );
+
+		// An admin can.
+		$this->log_in_as_admin();
+
+		$_POST['ep_install_page_nonce'] = wp_create_nonce( 'ep_install_page' );
+
+		ElasticPress\Installer::factory()->maybe_set_features();
+
+		$this->assertFalse( ElasticPress\Features::factory()->get_registered_feature( 'search' )->is_active() );
+		$this->assertTrue( ElasticPress\Features::factory()->get_registered_feature( 'protected_content' )->is_active() );
+
+		unset( $_POST['ep_install_page_nonce'], $_POST['features'] );
+	}
 }
