@@ -1294,6 +1294,17 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 			wc_create_attribute( $args );
 		}
 
+		// WooCommerce registers attribute taxonomies on `init`, and only facetable taxonomies can be filtered by.
+		if ( ! taxonomy_exists( 'pa_my_color' ) ) {
+			register_taxonomy( 'pa_my_color', 'product' );
+		}
+
+		$make_facetable = function ( $taxonomies ) {
+			$taxonomies['taxonomy'] = 'taxonomy';
+			return $taxonomies;
+		};
+		add_filter( 'ep_facet_include_taxonomies', $make_facetable );
+
 		$facet_feature = ElasticPress\Features::factory()->get_registered_feature( 'facets' );
 		$facet_type    = $facet_feature->types['taxonomy'];
 
@@ -1306,6 +1317,8 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 		$sample_test[2]['term']['terms.pa_my_color.slug'] = 'red';
 
 		$this->assertEquals( $sample_test, $query_filters );
+
+		remove_filter( 'ep_facet_include_taxonomies', $make_facetable );
 	}
 
 	/**

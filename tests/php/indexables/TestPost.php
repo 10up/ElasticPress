@@ -11054,4 +11054,159 @@ class TestPost extends BaseTestCase {
 		$query = new \WP_Query( [ 'ep_integrate' => true ] );
 		$this->assertFalse( $query->get( 'cache_results' ) );
 	}
+
+	/**
+	 * Tests that the main query only accepts supported `orderby` values from the URL
+	 *
+	 * Unknown values are sent to Elasticsearch as sort fields, so visitors could sort the results
+	 * they see by indexed fields that are not shown, e.g. `?orderby=meta._stock.long`.
+	 *
+	 * @since 5.3.7
+	 * @group post
+	 */
+	public function test_main_query_only_accepts_supported_request_orderby() {
+		$this->ep_factory->post->create( [ 'post_title' => 'findme' ] );
+		ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		$sort       = null;
+		$other_sort = null;
+		add_filter(
+			'ep_formatted_args',
+			function ( $formatted_args, $args, $query ) use ( &$sort, &$other_sort ) {
+				if ( $query->is_main_query() ) {
+					$sort = $formatted_args['sort'];
+				} else {
+					$other_sort = $formatted_args['sort'];
+				}
+				return $formatted_args;
+			},
+			PHP_INT_MAX,
+			3
+		);
+
+		$default_sort = [ [ '_score' => [ 'order' => 'desc' ] ] ];
+
+		// An indexed field that is not supported: the default order is used.
+		$this->go_to( '/?s=findme&orderby=meta._stock.long' );
+		$this->assertSame( $default_sort, $sort );
+
+		$this->go_to( '/?s=findme&orderby=post_author.login.raw' );
+		$this->assertSame( $default_sort, $sort );
+
+		// Supported values are kept, and unsupported ones are removed from a list.
+		$this->go_to( '/?s=findme&orderby=title' );
+		$this->assertSame( [ [ 'post_title.sortable' => [ 'order' => 'desc' ] ] ], $sort );
+
+		$this->go_to( '/?s=findme&orderby=title+meta._stock.long' );
+		$this->assertSame( [ [ 'post_title.sortable' => [ 'order' => 'desc' ] ] ], $sort );
+
+		$this->go_to( '/?s=findme&orderby[title]=asc&orderby[meta._stock.long]=desc' );
+		$this->assertSame( [ [ 'post_title.sortable' => [ 'order' => 'asc' ] ] ], $sort );
+
+		// Fields allowed with the filter are kept.
+		$allow_stock = function ( $allowed ) {
+			$allowed[] = 'meta._stock.long';
+			return $allowed;
+		};
+		add_filter( 'ep_allowed_request_orderby', $allow_stock );
+
+		$this->go_to( '/?s=findme&orderby=meta._stock.long' );
+		$this->assertSame( [ [ 'meta._stock.long' => [ 'order' => 'desc' ] ] ], $sort );
+
+		remove_filter( 'ep_allowed_request_orderby', $allow_stock );
+
+		// Values set by code are trusted, even in the main query.
+		$set_orderby = function ( $query ) {
+			if ( $query->is_main_query() ) {
+				$query->set( 'orderby', 'meta._stock.long' );
+			}
+		};
+		add_action( 'pre_get_posts', $set_orderby );
+
+		$this->go_to( '/?s=findme' );
+		$this->assertSame( [ [ 'meta._stock.long' => [ 'order' => 'desc' ] ] ], $sort );
+
+		remove_action( 'pre_get_posts', $set_orderby );
+
+		// Other queries are not changed.
+		new \WP_Query(
+			[
+				's'       => 'findme',
+				'orderby' => 'meta._stock.long',
+			]
+		);
+		$this->assertSame( [ [ 'meta._stock.long' => [ 'order' => 'desc' ] ] ], $other_sort );
+	}
+
+	/**
+	 * Tests that the main query accepts `orderby` values from the URL for meta fields visitors can already search or see in facets
+	 *
+	 * @since 5.3.7
+	 * @group post
+	 */
+	public function test_main_query_accepts_request_orderby_for_searchable_and_faceted_meta() {
+		ElasticPress\Features::factory()->activate_feature( 'facets' );
+
+		$this->ep_factory->post->create( [ 'post_title' => 'findme' ] );
+		ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		$sort = null;
+		add_filter(
+			'ep_formatted_args',
+			function ( $formatted_args, $args, $query ) use ( &$sort ) {
+				if ( $query->is_main_query() ) {
+					$sort = $formatted_args['sort'];
+				}
+				return $formatted_args;
+			},
+			PHP_INT_MAX,
+			3
+		);
+
+		$default_sort = [ [ '_score' => [ 'order' => 'desc' ] ] ];
+
+		add_filter(
+			'ep_weighting_configuration',
+			function () {
+				return [
+					'post' => [
+						'meta.rating.value'   => [
+							'enabled' => true,
+							'weight'  => 1,
+						],
+						'meta.internal.value' => [
+							'enabled' => false,
+							'weight'  => 0,
+						],
+					],
+				];
+			}
+		);
+
+		add_filter(
+			'ep_facet_meta_fields',
+			function () {
+				return [ 'color' ];
+			}
+		);
+
+		// Meta fields searchable in the weighting dashboard are kept, with any sortable type.
+		$this->go_to( '/?s=findme&orderby=meta.rating.long' );
+		$this->assertSame( [ [ 'meta.rating.long' => [ 'order' => 'desc' ] ] ], $sort );
+
+		$this->go_to( '/?s=findme&orderby=meta.rating.raw' );
+		$this->assertSame( [ [ 'meta.rating.raw' => [ 'order' => 'desc' ] ] ], $sort );
+
+		// Meta fields used in facets are kept.
+		$this->go_to( '/?s=findme&orderby=meta.color.raw' );
+		$this->assertSame( [ [ 'meta.color.raw' => [ 'order' => 'desc' ] ] ], $sort );
+
+		// Fields added to the weighting dashboard but not searchable are not.
+		$this->go_to( '/?s=findme&orderby=meta.internal.long' );
+		$this->assertSame( $default_sort, $sort );
+
+		// Text fields can't be used to sort.
+		$this->go_to( '/?s=findme&orderby=meta.rating.value' );
+		$this->assertSame( $default_sort, $sort );
+	}
 }
