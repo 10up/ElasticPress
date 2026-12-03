@@ -11,6 +11,7 @@ namespace ElasticPress\Feature\ProtectedContent;
 use ElasticPress\Feature;
 use ElasticPress\FeatureRequirementsStatus;
 use ElasticPress\Features;
+use ElasticPress\Indexables;
 use ElasticPress\Utils;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -542,7 +543,11 @@ class ProtectedContent extends Feature {
 	 * @return array
 	 */
 	public function filter_private_posts_for_current_user( $formatted_args, $args ): array {
-		$post_statuses    = ! empty( $args['post_status'] ) ? $args['post_status'] : [];
+		$post_statuses = ! empty( $args['post_status'] ) ? $args['post_status'] : [];
+		// Post::format_args() adds no status filter for `any`, so it matches every indexable status.
+		if ( 'any' === $post_statuses ) {
+			$post_statuses = Indexables::factory()->get( 'post' )->get_indexable_post_status();
+		}
 		$post_statuses    = is_string( $post_statuses ) ? explode( ',', $post_statuses ) : $post_statuses;
 		$post_types       = ! empty( $args['post_type'] ) ? (array) $args['post_type'] : [];
 		$valid_post_types = array_filter( $post_types, 'post_type_exists' );

@@ -923,6 +923,68 @@ class TestProtectedContent extends BaseTestCase {
 	}
 
 	/**
+	 * Admin queries with `post_status => any` must keep attachments and other non-private
+	 * statuses, while private posts stay limited to their authors.
+	 *
+	 * @since 5.3.8
+	 * @group protected-content
+	 */
+	public function test_any_post_status_in_admin() {
+		set_current_screen( 'edit.php' );
+		$this->assertTrue( is_admin() );
+
+		ElasticPress\Features::factory()->activate_feature( 'protected_content' );
+		ElasticPress\Features::factory()->setup_features();
+
+		$author_1_id = $this->factory->user->create( [ 'role' => 'author' ] );
+		$author_2_id = $this->factory->user->create( [ 'role' => 'author' ] );
+
+		$attachment_id       = $this->ep_factory->post->create(
+			[
+				'post_type'   => 'attachment',
+				'post_status' => 'inherit',
+			]
+		);
+		$post_id             = $this->ep_factory->post->create();
+		$author_1_private_id = $this->ep_factory->post->create(
+			[
+				'post_status' => 'private',
+				'post_author' => $author_1_id,
+			]
+		);
+		$author_2_private_id = $this->ep_factory->post->create(
+			[
+				'post_status' => 'private',
+				'post_author' => $author_2_id,
+			]
+		);
+
+		ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		$query_args = [
+			'post_type'    => [ 'post', 'attachment' ],
+			'post_status'  => 'any',
+			'ep_integrate' => true,
+		];
+
+		$query = new \WP_Query( $query_args );
+		$this->assertTrue( $query->elasticsearch_success );
+		$this->assertEqualsCanonicalizing(
+			[ $attachment_id, $post_id, $author_1_private_id, $author_2_private_id ],
+			wp_list_pluck( $query->posts, 'ID' )
+		);
+
+		wp_set_current_user( $author_1_id );
+
+		$query = new \WP_Query( $query_args );
+		$this->assertTrue( $query->elasticsearch_success );
+		$this->assertEqualsCanonicalizing(
+			[ $attachment_id, $post_id, $author_1_private_id ],
+			wp_list_pluck( $query->posts, 'ID' )
+		);
+	}
+
+	/**
 	 * Check that posts returned by Elasticsearch have the real password, not the indexed placeholder
 	 *
 	 * @since 5.3.7
