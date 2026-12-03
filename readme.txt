@@ -87,7 +87,7 @@ For sure! Feel free to submit ideas or feedback in general to our [GitHub repo](
 
 __Added:__
 
-* Documents indexed by a feature are deleted from the index when the feature, or the setting that indexed them, is turned off (can be skipped with the new `ep_post_unindexable_documents_query` filter). Documents left behind by features turned off before this version are deleted the first time an administrator opens the dashboard after the update. If the deletion keeps failing, a notice asks for a full sync. Props [@felipeelia](https://github.com/felipeelia).
+* Content indexed by a feature is deleted from the Elasticsearch index when the feature, or the setting that indexed it, is turned off (can be skipped with the new `ep_post_unindexable_documents_query` filter). Content left behind by features turned off before this version is deleted the first time an administrator opens the dashboard after the update. If the deletion keeps failing, a notice asks for a full sync. Props [@felipeelia](https://github.com/felipeelia).
 
 __Changed:__
 
@@ -95,7 +95,7 @@ __Changed:__
 * Taxonomy filters from the URL only apply to taxonomies that can be used as facets. Props [@felipeelia](https://github.com/felipeelia).
 * Did You Mean only suggests terms found in content the search can return (adjustable with the new `ep_search_suggestion_collate` filter), and its output is escaped. Props [@felipeelia](https://github.com/felipeelia).
 * The Related Posts REST endpoints only return related posts for posts the current user can read, return a 404 for posts that do not exist, and return at most 100 posts. Props [@felipeelia](https://github.com/felipeelia).
-* Protected Content stores a placeholder instead of the post password in the index. Existing documents are updated the first time an administrator opens the dashboard after the update. If that keeps failing, a notice asks for a full sync. Props [@felipeelia](https://github.com/felipeelia).
+* Protected Content stores a placeholder instead of the post password in the index. Posts already in the index are updated the first time an administrator opens the dashboard after the update. If that keeps failing, a notice asks for a full sync. Props [@felipeelia](https://github.com/felipeelia).
 
 __Deprecated:__
 
