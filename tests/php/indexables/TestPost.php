@@ -8806,6 +8806,35 @@ class TestPost extends BaseTestCase {
 	}
 
 	/**
+	 * Tests the `$filter` parameter of get_all_distinct_values
+	 *
+	 * @since 5.3.7
+	 * @group post
+	 */
+	public function test_get_all_distinct_values_with_filter() {
+		$indexable = \ElasticPress\Indexables::factory()->get( 'post' );
+
+		$this->ep_factory->post->create( [ 'meta_input' => [ 'test_key1' => 'foo' ] ] );
+		$this->ep_factory->post->create(
+			[
+				'post_type'  => 'page',
+				'meta_input' => [ 'test_key1' => 'bar' ],
+			]
+		);
+
+		ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		$distinct_values = $indexable->get_all_distinct_values(
+			'meta.test_key1.raw',
+			10,
+			null,
+			[ 'term' => [ 'post_type.raw' => 'page' ] ]
+		);
+
+		$this->assertSame( [ 'bar' ], $distinct_values );
+	}
+
+	/**
 	 * Tests search term wrapped in html tags.
 	 *
 	 * @group post

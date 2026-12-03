@@ -1345,12 +1345,14 @@ abstract class Indexable {
 	 * Get all distinct values for a given field.
 	 *
 	 * @since 4.3.0
+	 * @since 5.3.7 Added the `$filter` parameter.
 	 * @param string $field   Field full name. For example: `meta.name.raw`
 	 * @param int    $count   (Optional) Max number of different distinct values to be returned
 	 * @param int    $blog_id (Optional) The blog ID. Sending `null` will use the current blog ID.
+	 * @param array  $filter  (Optional) Elasticsearch query clause the documents must match.
 	 * @return array
 	 */
-	public function get_all_distinct_values( $field, $count = 10000, $blog_id = null ) {
+	public function get_all_distinct_values( $field, $count = 10000, $blog_id = null, array $filter = [] ) {
 		$aggregation_name = 'distinct_values';
 
 		$es_query = [
@@ -1374,6 +1376,14 @@ abstract class Indexable {
 				],
 			],
 		];
+
+		if ( ! empty( $filter ) ) {
+			$es_query['query'] = [
+				'bool' => [
+					'filter' => $filter,
+				],
+			];
+		}
 
 		$response = Elasticsearch::factory()->query( $this->get_index_name( $blog_id ), $this->slug, $es_query, [] );
 

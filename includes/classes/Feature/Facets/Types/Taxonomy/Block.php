@@ -27,6 +27,8 @@ class Block extends \ElasticPress\Feature\Facets\Block {
 			return;
 		}
 
+		self::setup_editor_preview_detection();
+
 		add_action( 'init', [ $this, 'register_block' ] );
 		add_action( 'enqueue_block_editor_assets', [ $this, 'enqueue_editor_assets' ] );
 	}
@@ -73,6 +75,8 @@ class Block extends \ElasticPress\Feature\Facets\Block {
 	 */
 	public function render_block( $attributes ) {
 		global $wp_query;
+
+		$attributes['isPreview'] = $this->is_preview( $attributes );
 
 		if ( $attributes['isPreview'] ) {
 			$search = Features::factory()->get_registered_feature( 'search' );

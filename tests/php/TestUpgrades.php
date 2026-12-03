@@ -46,4 +46,45 @@ class TestUpgrades extends BaseTestCase {
 
 		$this->assertSame( 1, $deletions );
 	}
+
+	/**
+	 * Test that the 5.3.7 routine deletes cached meta facet values
+	 *
+	 * @group upgrades
+	 */
+	public function test_upgrade_5_3_7() {
+		// Values cached before 5.3.7, after it, and a transient of something else.
+		set_transient( 'ep_facet_meta_my_key', [ 'private-value' ] );
+		set_transient( 'ep_facet_meta_public_' . md5( 'my_key' ), [ 'public-value' ] );
+		set_transient( 'ep_es_info_test', 'keep' );
+
+		( new Upgrades() )->upgrade_5_3_7();
+
+		$this->assertFalse( get_transient( 'ep_facet_meta_my_key' ) );
+		$this->assertFalse( get_transient( 'ep_facet_meta_public_' . md5( 'my_key' ) ) );
+		$this->assertSame( 'keep', get_transient( 'ep_es_info_test' ) );
+	}
+
+	/**
+	 * Test that the 5.3.7 routine deletes cached meta facet values of all sites when network activated
+	 *
+	 * @group upgrades
+	 */
+	public function test_upgrade_5_3_7_network() {
+		if ( ! is_multisite() || ! defined( 'EP_IS_NETWORK' ) || ! EP_IS_NETWORK ) {
+			$this->markTestSkipped( 'Only for network activated multisite.' );
+		}
+
+		$site_id = $this->factory->blog->create();
+
+		switch_to_blog( $site_id );
+		set_transient( 'ep_facet_meta_my_key', [ 'private-value' ] );
+		restore_current_blog();
+
+		( new Upgrades() )->upgrade_5_3_7();
+
+		switch_to_blog( $site_id );
+		$this->assertFalse( get_transient( 'ep_facet_meta_my_key' ) );
+		restore_current_blog();
+	}
 }

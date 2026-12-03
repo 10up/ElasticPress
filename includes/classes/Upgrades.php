@@ -291,14 +291,52 @@ class Upgrades {
 	/**
 	 * Upgrade routine of v5.3.7.
 	 *
-	 * Flag documents left behind by features deactivated before 5.3.7, like drafts indexed by
-	 * Protected Content, to be deleted in the next admin request of a user who can manage ElasticPress.
+	 * - Flag documents left behind by features deactivated before 5.3.7, like drafts indexed by
+	 *   Protected Content, to be deleted in the next admin request of a user who can manage ElasticPress.
+	 * - Remove meta facet values cached before 5.3.7, as they were not filtered by post status.
+	 *   Transients stored in an external object cache can't be listed, but they are not used anymore.
 	 *
 	 * @see Features::maybe_delete_unindexable_documents()
 	 */
 	public function upgrade_5_3_7() {
 		if ( ! Utils\get_option( 'ep_pending_unindexable_documents_deletion' ) ) {
 			Utils\update_option( 'ep_pending_unindexable_documents_deletion', time() );
+		}
+
+		if ( defined( 'EP_IS_NETWORK' ) && EP_IS_NETWORK ) {
+			$sites = \get_sites(
+				[
+					'fields' => 'ids',
+					'number' => 0,
+				]
+			);
+			foreach ( $sites as $site_id ) {
+				switch_to_blog( $site_id );
+				$this->delete_meta_facet_values_transients();
+				restore_current_blog();
+			}
+		} else {
+			$this->delete_meta_facet_values_transients();
+		}
+	}
+
+	/**
+	 * Delete all meta facet values transients of the current site.
+	 *
+	 * @since 5.3.7
+	 */
+	protected function delete_meta_facet_values_transients() {
+		global $wpdb;
+
+		$transients = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->prepare(
+				"SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s",
+				$wpdb->esc_like( '_transient_' . \ElasticPress\Feature\Facets\Types\Meta\FacetType::TRANSIENT_PREFIX ) . '%'
+			)
+		);
+
+		foreach ( $transients as $transient ) {
+			delete_transient( substr( $transient, strlen( '_transient_' ) ) );
 		}
 	}
 

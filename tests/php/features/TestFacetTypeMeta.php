@@ -192,8 +192,8 @@ class TestFacetTypeMeta extends BaseTestCase {
 
 		remove_filter( 'ep_facet_meta_custom_meta_values', $change_meta_values );
 
-		delete_transient( get_class( $facet_type )::TRANSIENT_PREFIX . 'new_meta_key_1' );
-		delete_transient( get_class( $facet_type )::TRANSIENT_PREFIX . 'new_meta_key_2' );
+		delete_transient( get_class( $facet_type )::TRANSIENT_PREFIX . 'public_' . md5( 'new_meta_key_1' ) );
+		delete_transient( get_class( $facet_type )::TRANSIENT_PREFIX . 'public_' . md5( 'new_meta_key_2' ) );
 
 		/**
 		 * Test the `ep_facet_meta_value_max_strlen` filter
@@ -398,5 +398,173 @@ class TestFacetTypeMeta extends BaseTestCase {
 		$facet_type = $facet_feature->types['meta'];
 
 		$this->assertFalse( has_action( 'init', [ $facet_type->block, 'register_block' ] ) );
+	}
+
+	/**
+	 * Index posts with the `facet_test_key` meta in different statuses.
+	 *
+	 * The value of each post tells its status and author.
+	 *
+	 * @return array Users IDs, keyed by role.
+	 */
+	protected function create_posts_in_different_statuses(): array {
+		Features::factory()->activate_feature( 'protected_content' );
+		Features::factory()->setup_features();
+
+		add_filter(
+			'ep_prepare_meta_allowed_keys',
+			function ( $allowed_metakeys ) {
+				return array_merge( $allowed_metakeys, [ 'facet_test_key' ] );
+			}
+		);
+
+		$users = [
+			'administrator' => $this->factory->user->create( [ 'role' => 'administrator' ] ),
+			'author'        => $this->factory->user->create( [ 'role' => 'author' ] ),
+		];
+
+		$posts = [
+			'publish-admin' => [ 'post_status' => 'publish' ],
+			'private-admin' => [ 'post_status' => 'private' ],
+			'draft-admin'   => [ 'post_status' => 'draft' ],
+			'draft-author'  => [
+				'post_status' => 'draft',
+				'post_author' => $users['author'],
+			],
+		];
+		foreach ( $posts as $value => $args ) {
+			$args['post_author'] = $args['post_author'] ?? $users['administrator'];
+			$args['meta_input']  = [ 'facet_test_key' => $value ];
+			$this->ep_factory->post->create( $args );
+		}
+
+		// Pages are searchable too, but this post type is not.
+		register_post_type( 'ep_not_searchable', [ 'exclude_from_search' => true ] );
+		$this->ep_factory->post->create(
+			[
+				'post_type'  => 'ep_not_searchable',
+				'meta_input' => [ 'facet_test_key' => 'not-searchable' ],
+			]
+		);
+
+		\ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		return $users;
+	}
+
+	/**
+	 * Test that get_meta_values only lists values of published posts of searchable post types
+	 *
+	 * @since 5.3.7
+	 * @group facets
+	 */
+	public function test_get_meta_values_only_lists_published_posts() {
+		$users      = $this->create_posts_in_different_statuses();
+		$facet_type = Features::factory()->get_registered_feature( 'facets' )->types['meta'];
+
+		wp_set_current_user( $users['administrator'] );
+
+		$this->assertSame( [ 'publish-admin' ], $facet_type->get_meta_values( 'facet_test_key' ) );
+	}
+
+	/**
+	 * Test that get_meta_values lists values of posts the user can read or edit in previews
+	 *
+	 * @since 5.3.7
+	 * @group facets
+	 */
+	public function test_get_meta_values_in_preview() {
+		$users      = $this->create_posts_in_different_statuses();
+		$facet_type = Features::factory()->get_registered_feature( 'facets' )->types['meta'];
+
+		wp_set_current_user( $users['administrator'] );
+		$this->assertEqualsCanonicalizing(
+			[ 'publish-admin', 'private-admin', 'draft-admin', 'draft-author' ],
+			$facet_type->get_meta_values( 'facet_test_key', true )
+		);
+
+		// Authors can't read private posts or edit drafts of others, only their own.
+		wp_set_current_user( $users['author'] );
+		$this->assertEqualsCanonicalizing(
+			[ 'publish-admin', 'draft-author' ],
+			$facet_type->get_meta_values( 'facet_test_key', true )
+		);
+
+		wp_set_current_user( 0 );
+		$this->assertSame( [ 'publish-admin' ], $facet_type->get_meta_values( 'facet_test_key', true ) );
+
+		// Preview values are not cached.
+		$this->assertSame( [ 'publish-admin' ], $facet_type->get_meta_values( 'facet_test_key' ) );
+	}
+
+	/**
+	 * Test that values cached before 5.3.7 are not used
+	 *
+	 * @since 5.3.7
+	 * @group facets
+	 */
+	public function test_get_meta_values_ignores_old_cache() {
+		$this->create_posts_in_different_statuses();
+		$facet_type = Features::factory()->get_registered_feature( 'facets' )->types['meta'];
+
+		set_transient( get_class( $facet_type )::TRANSIENT_PREFIX . 'facet_test_key', [ 'private-admin' ] );
+
+		$this->assertSame( [ 'publish-admin' ], $facet_type->get_meta_values( 'facet_test_key' ) );
+	}
+
+	/**
+	 * Test that the block ignores the `isPreview` attribute in saved content
+	 *
+	 * @since 5.3.7
+	 * @group facets
+	 */
+	public function test_block_ignores_is_preview_in_content() {
+		global $wp_query;
+
+		$users = $this->create_posts_in_different_statuses();
+		wp_set_current_user( $users['administrator'] );
+
+		$output = do_blocks( '<!-- wp:elasticpress/facet-meta {"facet":"facet_test_key","isPreview":true} /-->' );
+
+		$this->assertStringNotContainsString( 'publish-admin', $output );
+		$this->assertStringNotContainsString( 'private-admin', $output );
+		// The preview runs a new query in the global `$wp_query`.
+		$this->assertEmpty( $wp_query->get( 'ep_is_facetable' ) );
+	}
+
+	/**
+	 * Test the block preview requested by the block editor
+	 *
+	 * @since 5.3.7
+	 * @group facets
+	 */
+	public function test_block_preview_in_editor() {
+		$users = $this->create_posts_in_different_statuses();
+
+		$request = new \WP_REST_Request( 'GET', '/wp/v2/block-renderer/elasticpress/facet-meta' );
+		$request->set_param( 'context', 'edit' );
+		$request->set_param(
+			'attributes',
+			[
+				'facet'     => 'facet_test_key',
+				'isPreview' => true,
+			]
+		);
+
+		wp_set_current_user( $users['administrator'] );
+		$output = rest_do_request( $request )->get_data()['rendered'];
+		$this->assertStringContainsString( 'publish-admin', $output );
+		$this->assertStringContainsString( 'private-admin', $output );
+
+		wp_set_current_user( $users['author'] );
+		$output = rest_do_request( $request )->get_data()['rendered'];
+		$this->assertStringContainsString( 'publish-admin', $output );
+		$this->assertStringContainsString( 'draft-author', $output );
+		$this->assertStringNotContainsString( 'private-admin', $output );
+		$this->assertStringNotContainsString( 'draft-admin', $output );
+
+		// The flag is reset after the request.
+		$facet_type = Features::factory()->get_registered_feature( 'facets' )->types['meta'];
+		$this->assertFalse( $facet_type->block->is_preview( [ 'isPreview' => true ] ) );
 	}
 }
