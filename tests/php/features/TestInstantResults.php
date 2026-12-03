@@ -363,4 +363,29 @@ class TestInstantResults extends BaseTestCase {
 		$this->assertStringContainsString( '"apiHost":"https://example.com:9200/"', $data );
 		$this->assertStringNotContainsString( 'secret', $data );
 	}
+
+	/**
+	 * Test that the search template applies the "Exclude from search results" setting, even when generated in the admin.
+	 *
+	 * The template is generated after syncs and when weighting is saved, usually in the admin,
+	 * but it is used for searches on the front end.
+	 *
+	 * @group instant-results
+	 * @since 5.3.7
+	 */
+	public function test_search_template_applies_search_exclusion() {
+		\ElasticPress\Features::factory()->activate_feature( 'search' );
+		\ElasticPress\Features::factory()->setup_features();
+
+		$feature = \ElasticPress\Features::factory()->get_registered_feature( 'instant-results' );
+
+		$this->assertStringContainsString( 'meta.ep_exclude_from_search.raw', $feature->get_search_template() );
+
+		set_current_screen( 'edit-post' );
+		$this->assertTrue( is_admin() );
+
+		$this->assertStringContainsString( 'meta.ep_exclude_from_search.raw', $feature->get_search_template() );
+
+		set_current_screen( 'front' );
+	}
 }

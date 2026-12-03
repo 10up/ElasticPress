@@ -128,6 +128,7 @@ class Search extends Feature {
 		add_filter( 'ep_prepare_meta_allowed_keys', [ $this, 'add_exclude_from_search' ] );
 		add_action( 'enqueue_block_editor_assets', [ $this, 'enqueue_block_editor_assets' ] );
 		add_filter( 'ep_post_filters', [ $this, 'exclude_posts_from_search' ], 10, 3 );
+		add_filter( 'posts_where', [ $this, 'exclude_posts_from_mysql_search' ], 10, 2 );
 		add_action( 'post_submitbox_misc_actions', [ $this, 'output_exclude_from_search_setting' ] );
 		add_action( 'edit_post', [ $this, 'save_exclude_from_search_meta' ] );
 		add_filter( 'ep_skip_query_integration', [ $this, 'skip_query_integration' ], 10, 2 );
@@ -665,27 +666,7 @@ class Search extends Feature {
 	 * @param WP_Query $query WP Query object
 	 */
 	public function exclude_posts_from_search( $filters, $args, $query ) {
-		if ( ! empty( $query->get( 'ep_skip_search_exclusion' ) ) ) {
-			return $filters;
-		}
-
-		$bypass_exclusion_from_search = ( is_admin() && ! wp_doing_ajax() ) || ! $query->is_search();
-
-		/**
-		 * Filter whether the exclusion from the "exclude from search" checkbox should be applied
-		 *
-		 * @since 4.4.0
-		 * @hook ep_bypass_exclusion_from_search
-		 * @param  {bool}     $bypass_exclusion_from_search  True means all posts will be returned
-		 * @param  {WP_Query} $query                         WP Query
-		 * @return {bool} New $bypass_exclusion_from_search value
-		 */
-		if ( apply_filters_deprecated(
-			'ep_bypass_exclusion_from_search',
-			[ $bypass_exclusion_from_search, $query ],
-			'ElasticPress 5.3.0',
-			'WP_Query->ep_skip_search_exclusion argument'
-		) ) {
+		if ( ! $this->should_exclude_posts( $query ) ) {
 			return $filters;
 		}
 
@@ -702,6 +683,65 @@ class Search extends Feature {
 		];
 
 		return $filters;
+	}
+
+	/**
+	 * Exclude posts based on ep_exclude_from_search post meta when a search falls back to MySQL.
+	 *
+	 * Searches integrated with Elasticsearch can still be run by MySQL, e.g. when ordered by
+	 * something Elasticsearch does not support (see `skip_query_integration()`), when the
+	 * `ep_skip_query_integration` filter says so, or when Elasticsearch fails. The SQL is built
+	 * before that is known, but it only runs in those cases.
+	 *
+	 * @since 5.3.7
+	 * @param string    $where WHERE clause of the query.
+	 * @param \WP_Query $query WP Query object.
+	 * @return string
+	 */
+	public function exclude_posts_from_mysql_search( $where, $query ) {
+		global $wpdb;
+
+		if ( ! $query instanceof \WP_Query || ! Indexables::factory()->get( 'post' )->elasticpress_enabled( $query ) ) {
+			return $where;
+		}
+
+		if ( ! $this->should_exclude_posts( $query ) ) {
+			return $where;
+		}
+
+		return $where . " AND NOT EXISTS ( SELECT 1 FROM {$wpdb->postmeta} AS ep_exclude_from_search WHERE ep_exclude_from_search.post_id = {$wpdb->posts}.ID AND ep_exclude_from_search.meta_key = 'ep_exclude_from_search' AND ep_exclude_from_search.meta_value = '1' )";
+	}
+
+	/**
+	 * Whether posts marked as "Exclude from search results" should be excluded from a query.
+	 *
+	 * @since 5.3.7
+	 * @param \WP_Query $query WP Query object.
+	 * @return bool
+	 */
+	protected function should_exclude_posts( $query ) {
+		if ( ! empty( $query->get( 'ep_skip_search_exclusion' ) ) ) {
+			return false;
+		}
+
+		// The search template is used for searches on the front end, even when it is generated in the admin.
+		$bypass_exclusion_from_search = empty( $query->get( 'ep_search_template' ) ) && ( ( is_admin() && ! wp_doing_ajax() ) || ! $query->is_search() );
+
+		/**
+		 * Filter whether the exclusion from the "exclude from search" checkbox should be applied
+		 *
+		 * @since 4.4.0
+		 * @hook ep_bypass_exclusion_from_search
+		 * @param  {bool}     $bypass_exclusion_from_search  True means all posts will be returned
+		 * @param  {WP_Query} $query                         WP Query
+		 * @return {bool} New $bypass_exclusion_from_search value
+		 */
+		return ! apply_filters_deprecated(
+			'ep_bypass_exclusion_from_search',
+			[ $bypass_exclusion_from_search, $query ],
+			'ElasticPress 5.3.0',
+			'WP_Query->ep_skip_search_exclusion argument'
+		);
 	}
 
 	/**
