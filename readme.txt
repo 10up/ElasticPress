@@ -79,7 +79,7 @@ For sure! Feel free to submit ideas or feedback in general to our [GitHub repo](
 
 == Changelog ==
 
-= 5.3.7 - 2026-XX-XX =
+= 5.3.7 - 2026-12-03 =
 
 **This is a security release.** It fixes the following issue and hardens several other areas of the plugin. Updating is strongly recommended.
 
