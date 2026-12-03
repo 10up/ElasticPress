@@ -141,14 +141,15 @@ class Sync {
 			exit;
 		}
 
+		// Only the parameters declared in the schema are accepted; the internal arguments always win.
 		$args = array_merge(
+			array_intersect_key( $request->get_params(), $this->get_args() ),
 			[
 				'method'        => 'dashboard',
 				'network_wide'  => 0,
 				'output_method' => [ $this, 'output' ],
 				'show_errors'   => true,
-			],
-			$request->get_params()
+			]
 		);
 
 		IndexHelper::factory()->full_index( $args );
