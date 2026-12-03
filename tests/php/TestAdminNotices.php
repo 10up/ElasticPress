@@ -767,6 +767,40 @@ class TestAdminNotices extends BaseTestCase {
 	}
 
 	/**
+	 * Test the notice shown when an index cleanup failed after all its attempts
+	 *
+	 * @since 5.3.7
+	 * @group admin-notices
+	 */
+	public function test_index_cleanup_failed_notice() {
+		ElasticPress\Screen::factory()->set_current_screen( 'dashboard' );
+
+		ElasticPress\AdminNotices::factory()->process_notices();
+		$this->assertArrayNotHasKey( 'index_cleanup_failed', ElasticPress\AdminNotices::factory()->get_notices() );
+
+		ElasticPress\Utils\add_failed_index_cleanup( 'unindexable_documents', get_current_blog_id() );
+
+		ElasticPress\AdminNotices::factory()->process_notices();
+		$notices = ElasticPress\AdminNotices::factory()->get_notices();
+		$this->assertArrayHasKey( 'index_cleanup_failed', $notices );
+		$this->assertStringContainsString( 'delete all data and start a fresh sync', $notices['index_cleanup_failed']['html'] );
+		$this->assertTrue( $notices['index_cleanup_failed']['dismiss'] );
+
+		// Once dismissed, it is not shown anywhere, including the ElasticPress dashboard.
+		ElasticPress\AdminNotices::factory()->dismiss_notice( 'index_cleanup_failed' );
+
+		ElasticPress\AdminNotices::factory()->process_notices();
+		$this->assertArrayNotHasKey( 'index_cleanup_failed', ElasticPress\AdminNotices::factory()->get_notices() );
+
+		// Once the index is recreated, it is gone, and a future failure shows it again.
+		ElasticPress\Utils\remove_failed_index_cleanups( get_current_blog_id() );
+		ElasticPress\Utils\add_failed_index_cleanup( 'unindexable_documents', get_current_blog_id() );
+
+		ElasticPress\AdminNotices::factory()->process_notices();
+		$this->assertArrayHasKey( 'index_cleanup_failed', ElasticPress\AdminNotices::factory()->get_notices() );
+	}
+
+	/**
 	 * Utility function to set `ep_post_mapping_version_determined`
 	 * as the wanted Mapping version.
 	 *

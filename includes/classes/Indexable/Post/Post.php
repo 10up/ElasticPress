@@ -308,6 +308,65 @@ class Post extends Indexable {
 	}
 
 	/**
+	 * Delete documents of the current site that would not be indexed anymore.
+	 *
+	 * That includes posts of post types or statuses that are not indexable, and password-protected
+	 * posts if Protected Content is not active. They are left behind when features that index them,
+	 * like Protected Content, are deactivated. The deletion runs in the background in Elasticsearch.
+	 *
+	 * @since 5.3.7
+	 * @return array|false|\WP_Error Elasticsearch response, false if skipped, or an error if the request failed.
+	 */
+	public function delete_unindexable_documents() {
+		$should = [
+			[
+				'bool' => [
+					'must_not' => [
+						[ 'terms' => [ 'post_type.raw' => array_values( (array) $this->get_indexable_post_types() ) ] ],
+					],
+				],
+			],
+			[
+				'bool' => [
+					'must_not' => [
+						[ 'terms' => [ 'post_status' => array_values( (array) $this->get_indexable_post_status() ) ] ],
+					],
+				],
+			],
+		];
+
+		// Only Protected Content indexes the `post_password` field.
+		$protected_content = \ElasticPress\Features::factory()->get_registered_feature( 'protected_content' );
+		if ( ! $protected_content || ! $protected_content->is_active() ) {
+			$should[] = [ 'exists' => [ 'field' => 'post_password' ] ];
+		}
+
+		$query = [
+			'bool' => [
+				'should'               => $should,
+				'minimum_should_match' => 1,
+			],
+		];
+
+		/**
+		 * Filter the query of the documents deleted because they would not be indexed anymore.
+		 *
+		 * Return an empty value to skip the deletion.
+		 *
+		 * @since 5.3.7
+		 * @hook ep_post_unindexable_documents_query
+		 * @param {array} $query Elasticsearch query.
+		 * @return {array} New query.
+		 */
+		$query = apply_filters( 'ep_post_unindexable_documents_query', $query );
+		if ( empty( $query ) ) {
+			return false;
+		}
+
+		return Elasticsearch::factory()->delete_by_query( $this->get_index_name(), $query, false );
+	}
+
+	/**
 	 * Determine required mapping file
 	 *
 	 * @since 3.6.2

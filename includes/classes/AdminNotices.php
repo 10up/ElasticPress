@@ -45,6 +45,7 @@ class AdminNotices {
 		'maybe_wrong_mapping',
 		'yellow_health',
 		'too_many_fields',
+		'index_cleanup_failed',
 	];
 
 	/**
@@ -734,6 +735,51 @@ class AdminNotices {
 				),
 			];
 		}
+	}
+
+	/**
+	 * An index cleanup failed after all its attempts, so a full sync is needed.
+	 *
+	 * Type: warning
+	 * Dismiss: Everywhere
+	 * Show: All screens except install. Dont show during sync ever
+	 *
+	 * @since 5.3.7
+	 * @see Features::maybe_delete_unindexable_documents()
+	 * @return array|bool
+	 */
+	protected function process_index_cleanup_failed_notice() {
+		if ( empty( Utils\get_failed_index_cleanups() ) ) {
+			return false;
+		}
+
+		if ( Utils\get_option( 'ep_hide_index_cleanup_failed_notice', false ) ) {
+			return false;
+		}
+
+		if ( 'install' === Screen::factory()->get_current_screen() ) {
+			return false;
+		}
+
+		if ( Utils\isset_do_sync_parameter() ) {
+			return false;
+		}
+
+		if ( defined( 'EP_DASHBOARD_SYNC' ) && ! EP_DASHBOARD_SYNC ) {
+			$html = esc_html__( 'ElasticPress could not remove outdated data from the Elasticsearch index. Dashboard sync is disabled, so please delete all data and start a fresh sync using WP-CLI.', 'elasticpress' );
+		} else {
+			$html = sprintf(
+				/* translators: Sync Page URL */
+				__( 'ElasticPress could not remove outdated data from the Elasticsearch index. Please <a href="%s">delete all data and start a fresh sync</a>.', 'elasticpress' ),
+				esc_url( Utils\get_sync_url() )
+			);
+		}
+
+		return [
+			'html'    => $html,
+			'type'    => 'warning',
+			'dismiss' => true,
+		];
 	}
 
 	/**
