@@ -336,7 +336,7 @@ class Autosuggest extends Feature {
 		$epas_options = [
 			'query'               => $query['body'],
 			'placeholder'         => $query['placeholder'],
-			'endpointUrl'         => esc_url( untrailingslashit( $endpoint_url ) ),
+			'endpointUrl'         => esc_url( untrailingslashit( Utils\redact_url_credentials( $endpoint_url, true ) ) ),
 			'selector'            => empty( $settings['autosuggest_selector'] ) ? 'ep-autosuggest' : esc_html( $settings['autosuggest_selector'] ),
 			/**
 			 * Filter autosuggest default selectors.

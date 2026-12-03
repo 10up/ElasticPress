@@ -774,4 +774,45 @@ class TestUtils extends BaseTestCase {
 		$this->assertSame( 'custom_capability', Utils\get_admin_capability( 'synonyms' ) );
 		$this->assertSame( $expected, Utils\get_admin_capability() );
 	}
+
+	/**
+	 * Test the `redact_url_credentials` function.
+	 *
+	 * @dataProvider redact_url_credentials_data_provider
+	 * @group utils
+	 * @since 5.3.7
+	 *
+	 * @param mixed $url              URL.
+	 * @param mixed $expected_masked  Expected result when masking the password (default).
+	 * @param mixed $expected_removed Expected result when removing the credentials.
+	 */
+	public function test_redact_url_credentials( $url, $expected_masked, $expected_removed ) {
+		$this->assertSame( $expected_masked, Utils\redact_url_credentials( $url ) );
+		$this->assertSame( $expected_removed, Utils\redact_url_credentials( $url, true ) );
+	}
+
+	/**
+	 * Data provider for the `test_redact_url_credentials` method.
+	 *
+	 * @since 5.3.7
+	 * @return array
+	 */
+	public function redact_url_credentials_data_provider(): array {
+		return [
+			'user and password'         => [ 'https://user:pass@example.com:9200/', 'https://user:********@example.com:9200/', 'https://example.com:9200/' ],
+			'long password'             => [ 'https://user:' . str_repeat( 'x', 40 ) . '@example.com', 'https://user:********@example.com', 'https://example.com' ],
+			'user only'                 => [ 'http://user@example.com', 'http://user@example.com', 'http://example.com' ],
+			'empty password'            => [ 'http://user:@example.com', 'http://user:********@example.com', 'http://example.com' ],
+			'`@` and `:` in password'   => [ 'https://user:p@s:s@example.com/index/_search', 'https://user:********@example.com/index/_search', 'https://example.com/index/_search' ],
+			'encoded characters'        => [ 'https://us%40er:p%3Ass@example.com', 'https://us%40er:********@example.com', 'https://example.com' ],
+			'no scheme'                 => [ 'user:pass@example.com:9200', 'user:********@example.com:9200', 'example.com:9200' ],
+			'protocol-relative'         => [ '//user:pass@example.com', '//user:********@example.com', '//example.com' ],
+			'no credentials'            => [ 'https://example.com:9200/', 'https://example.com:9200/', 'https://example.com:9200/' ],
+			'`@` in the path'           => [ 'https://example.com/@user', 'https://example.com/@user', 'https://example.com/@user' ],
+			'`@` in the query'          => [ 'https://example.com/?email=a@b.com', 'https://example.com/?email=a@b.com', 'https://example.com/?email=a@b.com' ],
+			'credentials and `@` later' => [ 'https://user:pass@example.com/?email=a@b.com', 'https://user:********@example.com/?email=a@b.com', 'https://example.com/?email=a@b.com' ],
+			'empty string'              => [ '', '', '' ],
+			'not a string'              => [ false, false, false ],
+		];
+	}
 }

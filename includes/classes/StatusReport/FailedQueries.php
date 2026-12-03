@@ -88,6 +88,14 @@ class FailedQueries extends Report {
 					continue;
 				}
 
+				// Logs saved before 5.3.7 can have the host credentials in the request URL (`METHOD URL`).
+				if ( 'es_req' === $field && is_string( $value ) ) {
+					$request = explode( ' ', $value, 2 );
+					$value   = isset( $request[1] ) ?
+						$request[0] . ' ' . Utils\redact_url_credentials( $request[1] ) :
+						Utils\redact_url_credentials( $value );
+				}
+
 				// Strings not starting with `{` are rendered as HTML, so they need escaping
 				if ( is_string( $value ) && 0 !== strpos( $value, '{' ) ) {
 					$value = esc_html( $value );

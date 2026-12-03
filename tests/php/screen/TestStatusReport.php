@@ -672,4 +672,54 @@ class TestStatusReport extends WP_Ajax_UnitTestCase {
 		$this->assertFalse( $response['success'] );
 		$this->assertSame( 'Sorry, you are not allowed to do that.', $response['data']['message'] );
 	}
+
+	/**
+	 * Tests that the ElasticPress report masks the password of the host credentials.
+	 *
+	 * @group status-report
+	 * @since 5.3.7
+	 */
+	public function test_elasticpress_report_masks_host_credentials() {
+		$set_host = function () {
+			return 'https://user:secret@example.com:9200';
+		};
+		add_filter( 'ep_host', $set_host );
+
+		$report = new \ElasticPress\StatusReport\ElasticPress();
+
+		$this->assertSame( 'https://user:********@example.com:9200', $report->get_groups()[0]['fields']['host']['value'] );
+
+		remove_filter( 'ep_host', $set_host );
+	}
+
+	/**
+	 * Tests that the Failed Queries report masks the password of host credentials kept in older logs.
+	 *
+	 * @group status-report
+	 * @since 5.3.7
+	 */
+	public function test_failed_queries_report_masks_host_credentials() {
+		add_filter(
+			'ep_query_logger_logs',
+			function () {
+				return [
+					[
+						'wp_url'      => 'http://example.org/',
+						'es_req'      => 'POST https://user:secret@example.com:9200/index/_search',
+						'request_id'  => '',
+						'timestamp'   => time(),
+						'query_time'  => 1,
+						'wp_args'     => [],
+						'status_code' => 400,
+						'body'        => '{}',
+						'result'      => [],
+					],
+				];
+			}
+		);
+
+		$report = new \ElasticPress\StatusReport\FailedQueries( new \ElasticPress\QueryLogger() );
+
+		$this->assertSame( 'POST https://user:********@example.com:9200/index/_search', $report->get_groups()[0]['fields']['es_req']['value'] );
+	}
 }

@@ -229,7 +229,7 @@ class InstantResults extends Feature {
 			'epInstantResults',
 			array(
 				'apiEndpoint'         => $api_endpoint,
-				'apiHost'             => ( 0 !== strpos( $api_endpoint, 'http' ) ) ? esc_url_raw( $this->host ) : '',
+				'apiHost'             => ( 0 !== strpos( $api_endpoint, 'http' ) ) ? esc_url_raw( Utils\redact_url_credentials( $this->host, true ) ) : '',
 				'argsSchema'          => $this->get_args_schema(),
 				'currencyCode'        => $this->is_woocommerce ? get_woocommerce_currency() : false,
 				'excludedPostTypes'   => $this->get_excluded_post_types(),

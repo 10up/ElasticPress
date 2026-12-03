@@ -535,4 +535,30 @@ class TestQueryLogger extends BaseTestCase {
 			[ true, 404 ],
 		];
 	}
+
+	/**
+	 * Test that the logged request URL keeps the user but masks the password.
+	 *
+	 * @group query-logger
+	 * @since 5.3.7
+	 */
+	public function test_format_log_entry_masks_host_credentials() {
+		$format_log_entry = new \ReflectionMethod( QueryLogger::class, 'format_log_entry' );
+		$format_log_entry->setAccessible( true );
+
+		$log = $format_log_entry->invoke(
+			new QueryLogger(),
+			[
+				'args'    => [
+					'method' => 'POST',
+					'body'   => '{}',
+				],
+				'url'     => 'https://user:secret@example.com:9200/index/_search',
+				'request' => new \WP_Error( 'http_request_failed', 'Failed' ),
+			],
+			'query'
+		);
+
+		$this->assertSame( 'POST https://user:********@example.com:9200/index/_search', $log['es_req'] );
+	}
 }

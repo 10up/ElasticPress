@@ -340,4 +340,27 @@ class TestInstantResults extends BaseTestCase {
 		remove_action( 'doing_it_wrong_run', $listener, 10 );
 		remove_filter( 'ep_facet_include_taxonomies', $taxonomy_filter, 1 );
 	}
+
+	/**
+	 * Test that the API host sent to the browser does not have credentials.
+	 *
+	 * @group instant-results
+	 * @since 5.3.7
+	 */
+	public function test_enqueue_frontend_assets_removes_host_credentials() {
+		$set_host = function () {
+			return 'https://user:secret@example.com:9200';
+		};
+		add_filter( 'ep_host', $set_host );
+
+		$feature = new \ElasticPress\Feature\InstantResults\InstantResults();
+		$feature->enqueue_frontend_assets();
+
+		remove_filter( 'ep_host', $set_host );
+
+		$data = wp_scripts()->get_data( 'elasticpress-instant-results', 'data' );
+
+		$this->assertStringContainsString( '"apiHost":"https://example.com:9200/"', $data );
+		$this->assertStringNotContainsString( 'secret', $data );
+	}
 }

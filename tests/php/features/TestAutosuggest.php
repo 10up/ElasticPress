@@ -517,4 +517,30 @@ class TestAutosuggest extends BaseTestCase {
 	public function test_intercept_remote_request_method_throws_warning() {
 		$this->assertTrue( $this->get_feature()->intercept_remote_request() );
 	}
+
+	/**
+	 * Test that the endpoint URL sent to the browser does not have credentials.
+	 *
+	 * @group autosuggest
+	 * @since 5.3.7
+	 */
+	public function test_enqueue_scripts_removes_endpoint_credentials() {
+		$filter = function () {
+			return [
+				'autosuggest' => [
+					'endpoint_url' => 'https://user:secret@example.com/autosuggest',
+				],
+			];
+		};
+
+		add_filter( 'pre_site_option_ep_feature_settings', $filter );
+		add_filter( 'pre_option_ep_feature_settings', $filter );
+
+		$this->get_feature()->enqueue_scripts();
+
+		$data = wp_scripts()->get_data( 'elasticpress-autosuggest', 'data' );
+
+		$this->assertStringContainsString( '"endpointUrl":"https://example.com/autosuggest"', $data );
+		$this->assertStringNotContainsString( 'secret', $data );
+	}
 }
