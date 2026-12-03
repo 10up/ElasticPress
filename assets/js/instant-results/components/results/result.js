@@ -8,7 +8,7 @@ import { WPElement } from '@wordpress/element';
  */
 import { postTypeLabels } from '../../config';
 import { formatDate } from '../../utilities';
-import { escapeRegExp } from '../../../utils/helpers';
+import { highlightHTML, sanitizeTitle } from '../../../utils/title';
 import Result from '../common/result';
 
 /**
@@ -35,19 +35,15 @@ export default ({ hit, searchTerm, highlightTag }) => {
 	} = hit;
 
 	/**
+	 * The title comes from the index as it was saved: keep only the allowed HTML.
+	 *
 	 * Note: highlighting is redone here because the unified highlight type is not supported in ES5
 	 */
-	const regex = new RegExp(`\\b(${escapeRegExp(searchTerm)})`, 'gi');
-	let title;
-
-	if (highlightTag === '' || highlightTag === undefined) {
-		title = hit._source.post_title;
-	} else {
-		title = hit._source.post_title.replace(
-			regex,
-			(word) => `<${highlightTag}>${word}</${highlightTag}>`,
-		);
-	}
+	const title = highlightHTML(
+		sanitizeTitle(hit._source.post_title),
+		[searchTerm || ''],
+		highlightTag,
+	);
 
 	const date = postType === 'post' ? formatDate(postDate) : null;
 	const excerpt = postContent.join('…');
