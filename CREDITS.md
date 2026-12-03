@@ -299,6 +299,7 @@ Thank you to all the people who have already contributed to this repository via 
 [七号公园 (@7thParkk)](https://github.com/7thParkk),
 [@mrglwglwgl](https://github.com/mrglwglwgl),
 Duc Manh,
+[Santh](https://santh.dev/),
 and
 [Yograj Vijay Yadav (@yograj-vijay-yadav)](https://github.com/yograj-vijay-yadav).
 

@@ -6,8 +6,8 @@ The following versions of this project are currently being supported with securi
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 5.3.6   | :white_check_mark: |
-| <=5.3.5  | :x:                |
+| 5.3.7   | :white_check_mark: |
+| <=5.3.6  | :x:                |
 
 ## Reporting a Vulnerability
 
