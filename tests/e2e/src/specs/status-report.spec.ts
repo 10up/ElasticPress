@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures.js';
-import { goToAdminPage, isEpIo } from '../utils.js';
+import { goToAdminPage, isEpIo, wpCliEval } from '../utils.js';
 
 test.describe('Status Report', { tag: '@group1' }, () => {
 	test.beforeEach(async ({ loggedInPage }) => {
@@ -65,5 +65,38 @@ test.describe('Status Report', { tag: '@group1' }, () => {
         "vectorEmbeddings": false
     }`,
 		);
+	});
+
+	test('should render stored values as text', async ({ loggedInPage }) => {
+		const payload = '<iframe srcdoc="<script>parent.epStatusReportXss = 1;</script>"></iframe>';
+
+		// Stored directly, as the REST API now rejects it.
+		await wpCliEval(`
+			$features = get_option( 'ep_feature_settings', [] );
+			$features['search']['synonyms_editor_mode'] = '${payload}';
+			update_option( 'ep_feature_settings', $features );
+		`);
+
+		try {
+			await goToAdminPage(loggedInPage, '/admin.php?page=elasticpress-status-report');
+
+			await loggedInPage
+				.locator('#features')
+				.locator('xpath=../..')
+				.getByRole('button', { name: 'Post Search' })
+				.click();
+
+			await expect(loggedInPage.getByText(payload, { exact: true })).toBeVisible();
+			await expect(loggedInPage.locator('.ep-status-report iframe')).toHaveCount(0);
+			expect(
+				await loggedInPage.evaluate(() => (window as any).epStatusReportXss),
+			).toBeUndefined();
+		} finally {
+			await wpCliEval(`
+				$features = get_option( 'ep_feature_settings', [] );
+				$features['search']['synonyms_editor_mode'] = 'simple';
+				update_option( 'ep_feature_settings', $features );
+			`);
+		}
 	});
 });

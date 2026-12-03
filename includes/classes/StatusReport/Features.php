@@ -89,7 +89,7 @@ class Features extends Report {
 			[
 				'synonyms'  => [
 					'label' => __( 'Synonyms', 'elasticpress' ),
-					'value' => '<pre>' . $feature->synonyms->get_synonyms_raw() . '</pre>',
+					'value' => $feature->synonyms->get_synonyms_raw(),
 				],
 				'weighting' => [
 					'label' => __( 'Search Fields & Weighting', 'elasticpress' ),

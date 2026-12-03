@@ -24,17 +24,22 @@ export default ({ fields, title }) => {
 					<col />
 				</colgroup>
 				<tbody>
-					{Object.entries(fields).map(([key, { description = '', label, value }]) => (
-						<tr key={key}>
-							<td>
-								{label}
-								{description ? <small>{description}</small> : null}
-							</td>
-							<td>
-								<Value value={value} />
-							</td>
-						</tr>
-					))}
+					{Object.entries(fields).map(
+						([
+							key,
+							{ allow_html: allowHtml = false, description = '', label, value },
+						]) => (
+							<tr key={key}>
+								<td>
+									{label}
+									{description ? <small>{description}</small> : null}
+								</td>
+								<td>
+									<Value value={value} allowHtml={allowHtml} />
+								</td>
+							</tr>
+						),
+					)}
 				</tbody>
 			</table>
 		</PanelBody>

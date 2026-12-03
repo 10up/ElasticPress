@@ -77,8 +77,9 @@ class FailedQueries extends Report {
 					'value' => esc_html( $error ),
 				],
 				'recommended_solution' => [
-					'label' => __( 'Recommended Solution', 'elasticpress' ),
-					'value' => $solution,
+					'label'      => __( 'Recommended Solution', 'elasticpress' ),
+					'allow_html' => true,
+					'value'      => $solution,
 				],
 			];
 
@@ -96,7 +97,7 @@ class FailedQueries extends Report {
 						Utils\redact_url_credentials( $value );
 				}
 
-				// Strings not starting with `{` are rendered as HTML, so they need escaping
+				// Strings not starting with `{` were rendered as HTML before 5.3.7. They are now rendered as text, but kept escaped for custom renderers
 				if ( is_string( $value ) && 0 !== strpos( $value, '{' ) ) {
 					$value = esc_html( $value );
 				}

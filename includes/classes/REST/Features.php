@@ -60,37 +60,11 @@ class Features {
 			$schema = $feature->get_settings_schema();
 
 			foreach ( $schema as $schema ) {
-				if ( ! isset( $schema['label'] ) ) {
-					continue;
+				$property = $this->get_setting_property( $schema );
+
+				if ( null !== $property ) {
+					$properties[ $schema['key'] ] = $property;
 				}
-
-				$type     = $schema['type'] ?? '';
-				$property = [
-					'description' => $schema['label'],
-					'type'        => 'string',
-				];
-
-				switch ( $type ) {
-					case 'select':
-					case 'radio':
-						$property['enum'] = array_map( fn( $o ) => $o['value'], $schema['options'] );
-						break;
-					case 'toggle':
-						$property['type'] = 'boolean';
-						break;
-					case 'number':
-						$property['type'] = 'number';
-						break;
-					case 'url':
-						$property['type']   = 'string';
-						$property['format'] = 'uri';
-						break;
-					case 'field_group':
-						$property['type']       = 'object';
-						$property['properties'] = [];
-				}
-
-				$properties[ $schema['key'] ] = $property;
 			}
 
 			$args[ $feature->slug ] = [
@@ -105,6 +79,84 @@ class Features {
 		}
 
 		return $args;
+	}
+
+	/**
+	 * Get the REST API schema of a feature setting.
+	 *
+	 * @since 5.3.7
+	 * @param array $schema Setting schema, as returned by the feature `get_settings_schema()` method.
+	 * @return array|null The property schema, or null if the setting has no value to validate.
+	 */
+	protected function get_setting_property( array $schema ) {
+		$type = $schema['type'] ?? '';
+
+		if ( 'hidden' === $type ) {
+			return empty( $schema['key'] ) ? null : $this->get_hidden_setting_property( $schema );
+		}
+
+		if ( ! isset( $schema['label'] ) ) {
+			return null;
+		}
+
+		$property = [
+			'description' => $schema['label'],
+			'type'        => 'string',
+		];
+
+		switch ( $type ) {
+			case 'select':
+			case 'radio':
+				$property['enum'] = array_map( fn( $o ) => $o['value'], $schema['options'] );
+				break;
+			case 'toggle':
+				$property['type'] = 'boolean';
+				break;
+			case 'number':
+				$property['type'] = 'number';
+				break;
+			case 'url':
+				$property['type']   = 'string';
+				$property['format'] = 'uri';
+				break;
+			case 'field_group':
+				$property['type']       = 'object';
+				$property['properties'] = [];
+		}
+
+		return $property;
+	}
+
+	/**
+	 * Get the REST API schema of a hidden feature setting.
+	 *
+	 * Hidden settings have no label or control in the settings screen, so their type is
+	 * taken from their default value, and `options` (if any) lists the accepted values.
+	 *
+	 * @since 5.3.7
+	 * @param array $schema Setting schema
+	 * @return array
+	 */
+	protected function get_hidden_setting_property( array $schema ): array {
+		$property = [
+			'description' => $schema['key'],
+		];
+
+		$default = $schema['default'] ?? '';
+
+		if ( is_bool( $default ) ) {
+			$property['type'] = 'boolean';
+		} elseif ( is_numeric( $default ) ) {
+			$property['type'] = ( (string) (int) $default === (string) $default ) ? 'integer' : 'number';
+		} else {
+			$property['type'] = 'string';
+		}
+
+		if ( ! empty( $schema['options'] ) ) {
+			$property['enum'] = array_map( fn( $o ) => $o['value'], $schema['options'] );
+		}
+
+		return $property;
 	}
 
 	/**
@@ -158,8 +210,9 @@ class Features {
 				if ( isset( $param[ $key ] ) ) {
 					// Handle field group values
 					if ( 'field_group' === $type ) {
-						// Save the nested structure for the settings UI
-						$new_settings[ $slug ][ $key ] = $param[ $key ];
+						// Save the nested structure for the settings UI, with the group fields only
+						$field_keys                    = wp_list_pluck( $schema['fields'] ?? [], 'key' );
+						$new_settings[ $slug ][ $key ] = array_intersect_key( (array) $param[ $key ], array_flip( $field_keys ) );
 
 						// Flatten the field group values into the main settings array
 						foreach ( $schema['fields'] as $field ) {

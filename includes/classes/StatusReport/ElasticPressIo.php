@@ -61,8 +61,9 @@ class ElasticPressIo extends Report {
 		$allowed_params = $autosuggest_feature->epio_autosuggest_set_and_get();
 
 		$reset_url = [
-			'label' => 'Reset URL',
-			'value' => wp_kses_post(
+			'label'      => 'Reset URL',
+			'allow_html' => true,
+			'value'      => wp_kses_post(
 				sprintf(
 					/* translators: %s: URL */
 					__( 'If you need to reset the allowed parameters, you can do so by saving your Search Fields & Weighting settings or by visiting <a href="%s">this URL</a>.', 'elasticpress' ),
