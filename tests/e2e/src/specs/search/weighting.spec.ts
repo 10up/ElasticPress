@@ -34,7 +34,7 @@ test.describe('Post Search Feature - Weighting Functionality', { tag: '@group1' 
 
 	test.beforeEach(async () => {
 		await wpCli('wp plugin deactivate auto-meta-mode');
-		updateWeighting();
+		await updateWeighting();
 	});
 
 	// The last test turns on auto meta mode. Leaving it on hides the Metadata panel for other specs.
