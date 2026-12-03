@@ -87,6 +87,26 @@ test.describe('Custom Results', { tag: '@group2' }, () => {
 		expect(searchResultTitles).toEqual(searchResult);
 	});
 
+	test('Sends the whole title as the search term of the preview request', async ({
+		loggedInPage,
+	}) => {
+		const title = 'x&rest_route=/wp/v2/users/me&x=';
+
+		const previewRequestPromise = loggedInPage.waitForRequest((request) =>
+			request.url().includes('pointer_preview'),
+		);
+
+		await goToAdminPage(
+			loggedInPage,
+			`post-new.php?post_type=ep-pointer&post_title=${encodeURIComponent(title)}`,
+		);
+
+		const previewRequestUrl = new URL((await previewRequestPromise).url());
+
+		expect(previewRequestUrl.searchParams.get('s')).toBe(title);
+		expect(previewRequestUrl.searchParams.has('rest_route')).toBe(false);
+	});
+
 	test('Can include the new post in search result and verify the result on search', async ({
 		loggedInPage,
 	}) => {
