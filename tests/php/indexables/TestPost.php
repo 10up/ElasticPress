@@ -5475,6 +5475,32 @@ class TestPost extends BaseTestCase {
 	}
 
 	/**
+	 * Test that `date_query` also applies when date params are set
+	 *
+	 * @since 5.3.8
+	 * @group post
+	 */
+	public function test_date_query_with_simple_date_params() {
+		$this->create_date_query_posts();
+
+		$args = array(
+			's'              => 'findme',
+			'year'           => 2012,
+			'date_query'     => array(
+				array(
+					'after' => 'January 3rd, 2012',
+				),
+			),
+			'posts_per_page' => 100,
+		);
+
+		$query = new \WP_Query( $args );
+
+		$this->assertTrue( $query->elasticsearch_success );
+		$this->assertEquals( 4, $query->found_posts );
+	}
+
+	/**
 	 * Test a date query with before and after range
 	 *
 	 * @group post
