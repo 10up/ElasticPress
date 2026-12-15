@@ -2305,29 +2305,32 @@ class Post extends Indexable {
 	 * @return array
 	 */
 	protected function parse_date( $args ) {
-		$date_filters = [ DateQuery::simple_es_date_filter( $args ) ];
+		$date_filter       = DateQuery::simple_es_date_filter( $args );
+		$date_query_filter = null;
 
 		if ( ! empty( $args['date_query'] ) ) {
 
 			$date_query = new DateQuery( $args['date_query'] );
 
-			$date_filter = $date_query->get_es_filter();
+			$es_filter = $date_query->get_es_filter();
 
-			if ( array_key_exists( 'and', $date_filter ) ) {
-				$date_filters[] = $date_filter['and'];
-			} elseif ( array_key_exists( 'or', $date_filter ) ) {
-				$date_filters[] = $date_filter['or'];
+			if ( array_key_exists( 'and', $es_filter ) ) {
+				$date_query_filter = $es_filter['and'];
+			} elseif ( array_key_exists( 'or', $es_filter ) ) {
+				$date_query_filter = $es_filter['or'];
 			}
 		}
 
-		$date_filters = array_values( array_filter( $date_filters ) );
-
-		// Like in WP_Query, posts have to match both the date parameters and `date_query`.
-		if ( count( $date_filters ) > 1 ) {
-			return [ 'bool' => [ 'must' => $date_filters ] ];
+		if ( empty( $date_filter ) ) {
+			return $date_query_filter;
 		}
 
-		return $date_filters[0] ?? null;
+		// Like in WP_Query, posts have to match both the date parameters and `date_query`.
+		if ( ! empty( $date_query_filter ) ) {
+			$date_filter['bool']['must'][] = $date_query_filter;
+		}
+
+		return $date_filter;
 	}
 
 	/**
