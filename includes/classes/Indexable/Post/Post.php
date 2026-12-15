@@ -2309,16 +2309,9 @@ class Post extends Indexable {
 		$date_query_filter = null;
 
 		if ( ! empty( $args['date_query'] ) ) {
-
-			$date_query = new DateQuery( $args['date_query'] );
-
-			$es_filter = $date_query->get_es_filter();
-
-			if ( array_key_exists( 'and', $es_filter ) ) {
-				$date_query_filter = $es_filter['and'];
-			} elseif ( array_key_exists( 'or', $es_filter ) ) {
-				$date_query_filter = $es_filter['or'];
-			}
+			$date_query        = new DateQuery( $args['date_query'] );
+			$es_filter         = $date_query->get_es_filter();
+			$date_query_filter = $es_filter['and'] ?? $es_filter['or'] ?? null;
 		}
 
 		if ( empty( $date_filter ) ) {
