@@ -7412,6 +7412,7 @@ class TestPost extends BaseTestCase {
 	 *
 	 * - test_parse_orderby_meta_value_params
 	 * - test_parse_orderby_meta_value_without_meta_key_params
+	 * - test_parse_orderby_meta_value_without_meta_key_or_meta_query
 	 * - test_parse_orderby_meta_query_types
 	 *
 	 * @since 4.6.0
@@ -7534,6 +7535,35 @@ class TestPost extends BaseTestCase {
 
 		$this->assertTrue( $method_executed );
 		$this->assertGreaterThanOrEqual( 1, did_filter( 'ep_formatted_args' ) );
+	}
+
+	/**
+	 * Test that `'meta_value*'` is ignored when there is no meta key or meta query to sort by, like WordPress does.
+	 *
+	 * @param string $meta_value_type Meta value type (as in WP)
+	 * @since 5.3.8
+	 * @dataProvider parse_orderby_meta_data_provider
+	 * @group post
+	 */
+	public function test_parse_orderby_meta_value_without_meta_key_or_meta_query( $meta_value_type ) {
+		$sort          = null;
+		$save_sort_arg = function ( $args ) use ( &$sort ) {
+			$sort = $args['sort'];
+			return $args;
+		};
+
+		add_filter( 'ep_formatted_args', $save_sort_arg );
+		$query = new \WP_Query(
+			[
+				'ep_integrate' => true,
+				'orderby'      => 'meta_value' . ( $meta_value_type ? "_{$meta_value_type}" : '' ) . ' date',
+				'order'        => 'asc',
+			]
+		);
+		remove_filter( 'ep_formatted_args', $save_sort_arg );
+
+		$this->assertTrue( $query->elasticsearch_success );
+		$this->assertSame( [ [ 'post_date' => [ 'order' => 'asc' ] ] ], $sort );
 	}
 
 	/**
