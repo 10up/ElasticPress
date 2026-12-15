@@ -383,16 +383,14 @@ export async function setPostPassword(
 			);
 		}
 	} else {
-		const statusDropdown = page.locator('.components-dropdown.editor-post-status');
-		// WP 7.2 replaced the status dropdown with an "Edit Status" field.
-		const editStatusButton = page.getByRole('button', { name: 'Edit Status' });
-		if ((await statusDropdown.count()) > 0) {
-			await statusDropdown.click({ force: true });
-		} else if ((await editStatusButton.count()) > 0) {
-			await editStatusButton.click();
-		} else {
-			await page.getByRole('button', { name: /Change status/ }).click({ force: true });
-		}
+		// The status control depends on the WordPress version (WP 7.2 replaced the status dropdown with an
+		// "Edit Status" field). Wait for whichever one is there, as the sidebar may still be rendering.
+		await page
+			.locator('.components-dropdown.editor-post-status')
+			.or(page.getByRole('button', { name: 'Edit Status' }))
+			.or(page.getByRole('button', { name: /Change status/ }))
+			.first()
+			.click({ force: true });
 
 		const legacyPasswordCheckbox = page.locator(
 			'.editor-change-status__password-fieldset input[type="checkbox"]',
