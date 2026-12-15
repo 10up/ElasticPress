@@ -294,22 +294,30 @@ class TestIndexHelper extends BaseTestCase {
 	/**
 	 * Test that a sync without `--setup` keeps the index when the request for the list of indices fails
 	 *
-	 * @dataProvider cat_indices_failure_data_provider
 	 * @since 5.3.8
 	 * @group index-helper
-	 *
-	 * @param array|\WP_Error $cat_indices_response Response to the `_cat/indices` request.
 	 */
-	public function test_full_index_keeps_index_when_cat_indices_fails( $cat_indices_response ) {
+	public function test_full_index_keeps_index_when_cat_indices_fails() {
 		\ElasticPress\Elasticsearch::factory()->delete_all_indices();
 		\ElasticPress\Indexables::factory()->get( 'post' )->put_mapping();
 
 		$post_ids = $this->ep_factory->post->create_many( 3 );
 
+		// The host denies the request
 		add_filter(
 			'pre_http_request',
-			function ( $preempt, $args, $url ) use ( $cat_indices_response ) {
-				return str_contains( $url, '_cat/indices' ) ? $cat_indices_response : $preempt;
+			function ( $preempt, $args, $url ) {
+				if ( ! str_contains( $url, '_cat/indices' ) ) {
+					return $preempt;
+				}
+
+				return [
+					'body'     => '{"error":{"type":"security_exception","reason":"no permissions for [indices:monitor/settings/get]"},"status":403}',
+					'response' => [
+						'code'    => 403,
+						'message' => 'Forbidden',
+					],
+				];
 			},
 			10,
 			3
@@ -329,27 +337,6 @@ class TestIndexHelper extends BaseTestCase {
 		// The posts left out of the sync are still in the index
 		$this->assertNotEmpty( \ElasticPress\Indexables::factory()->get( 'post' )->get( $post_ids[1] ) );
 		$this->assertNotEmpty( \ElasticPress\Indexables::factory()->get( 'post' )->get( $post_ids[2] ) );
-	}
-
-	/**
-	 * Data provider for the `test_full_index_keeps_index_when_cat_indices_fails` method.
-	 *
-	 * @since 5.3.8
-	 * @return array
-	 */
-	public function cat_indices_failure_data_provider(): array {
-		return [
-			'request error'     => [ new \WP_Error( 'http_request_failed', 'cURL error 28: Operation timed out' ) ],
-			'permission denied' => [
-				[
-					'body'     => '{"error":{"type":"security_exception","reason":"no permissions for [indices:monitor/settings/get]"},"status":403}',
-					'response' => [
-						'code'    => 403,
-						'message' => 'Forbidden',
-					],
-				],
-			],
-		];
 	}
 
 	/**

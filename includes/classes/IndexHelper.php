@@ -1267,8 +1267,8 @@ class IndexHelper {
 		}
 
 		/*
-		 * The list of indices is empty when the `_cat/indices` request fails. Before deleting and recreating
-		 * an index that isn't in the list, ask Elasticsearch for it: only a 404 means it is missing.
+		 * The list of indices is empty when the `_cat/indices` request fails, so check an index that isn't in it.
+		 * Only a 404 means it is missing: `index_exists()` is also false when its request fails.
 		 */
 		if ( ! $index_exists && empty( $this->args['put_mapping'] ) ) {
 			$response = Elasticsearch::factory()->remote_request( $indexable_object->get_index_name(), [ 'method' => 'HEAD' ], [], 'index_exists' );
