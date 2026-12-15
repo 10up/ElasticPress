@@ -128,9 +128,10 @@ class IndexHelper {
 			'offset' :
 			'id_range';
 
+		// array_column() skips the entries of an error response, which has no `index` keys.
 		$starting_indices = array_intersect(
 			Elasticsearch::factory()->get_index_names( 'all' ),
-			wp_list_pluck( Elasticsearch::factory()->get_cluster_indices(), 'index' )
+			array_column( Elasticsearch::factory()->get_cluster_indices(), 'index' )
 		);
 
 		$this->index_meta = [
@@ -1263,6 +1264,16 @@ class IndexHelper {
 		if ( ! Indexables::factory()->is_active( $indexable_slug ) ) {
 			array_unshift( $this->index_meta['sync_stack'], $sync_stack_item );
 			return;
+		}
+
+		/*
+		 * The list of indices is empty when the `_cat/indices` request fails. Before deleting and recreating
+		 * an index that isn't in the list, ask Elasticsearch for it: only a 404 means it is missing.
+		 */
+		if ( ! $index_exists && empty( $this->args['put_mapping'] ) ) {
+			$response = Elasticsearch::factory()->remote_request( $indexable_object->get_index_name(), [ 'method' => 'HEAD' ], [], 'index_exists' );
+
+			$sync_stack_item['put_mapping'] = 404 === wp_remote_retrieve_response_code( $response );
 		}
 
 		// This is needed, because get_objects_to_index() calculates its total based on the current sync item.
