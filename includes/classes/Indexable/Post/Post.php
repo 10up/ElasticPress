@@ -1279,6 +1279,11 @@ class Post extends Indexable {
 				$orderby_clause = $from_to[ $orderby_clause ];
 			} else {
 				$orderby_clause = $this->parse_orderby_meta_fields( $orderby_clause, $args );
+
+				// Like WP_Query, ignore `meta_value*` when there is no meta key to sort by.
+				if ( 0 === strpos( $orderby_clause, 'meta_value' ) ) {
+					continue;
+				}
 			}
 
 			$sort[] = array(
