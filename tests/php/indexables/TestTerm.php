@@ -2004,4 +2004,32 @@ class TestTerm extends BaseTestCase {
 		$this->assertContains( 'ep_asciifolding', $index_settings['index.analysis.analyzer.default.filter'] );
 		$this->assertContains( 'ep_asciifolding', $index_settings['index.analysis.analyzer.default_search.filter'] );
 	}
+
+	/**
+	 * Test that `site__in` and `site__not_in` only query the current site when not network activated.
+	 *
+	 * @since 5.3.8
+	 * @group term
+	 */
+	public function test_site_params_use_current_site_when_not_network_activated() {
+		if ( $this->is_network_activate() ) {
+			$this->markTestSkipped();
+		}
+
+		$query = new \WP_Term_Query(
+			[
+				'ep_integrate' => true,
+				'site__in'     => [ get_current_blog_id() + 1 ],
+			]
+		);
+		$this->assertTrue( $query->elasticsearch_success );
+
+		$query = new \WP_Term_Query(
+			[
+				'ep_integrate' => true,
+				'site__not_in' => [ get_current_blog_id() ],
+			]
+		);
+		$this->assertTrue( $query->elasticsearch_success );
+	}
 }
