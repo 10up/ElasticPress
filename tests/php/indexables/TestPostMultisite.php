@@ -2112,6 +2112,34 @@ class TestPostMultisite extends BaseTestCase {
 	}
 
 	/**
+	 * Tests a query with `site__not_in` returns no posts when it excludes every indexable site.
+	 *
+	 * @since 5.3.8
+	 * @group post
+	 */
+	public function test_wp_query_site__not_in_all_sites() {
+		$sites = ElasticPress\Utils\get_sites();
+
+		if ( ! is_multisite() ) {
+			$this->assertEmpty( $sites );
+			return;
+		}
+
+		$this->ep_factory->post->create();
+		ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		$query = new \WP_Query(
+			[
+				'ep_integrate' => true,
+				'site__not_in' => wp_list_pluck( $sites, 'blog_id' ),
+			]
+		);
+
+		$this->assertEmpty( $query->posts );
+		$this->assertSame( 0, $query->found_posts );
+	}
+
+	/**
 	 * Tests cache_results is disabled when the `site__in` parameter is used.
 	 *
 	 * @since 5.3.4

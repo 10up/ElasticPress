@@ -352,6 +352,11 @@ class QueryIntegration {
 					$index[] = Indexables::factory()->get( 'post' )->get_index_name( $site_id );
 				}
 
+				// No indexable site is left to search.
+				if ( empty( $index ) ) {
+					return [];
+				}
+
 				$index = implode( ',', $index );
 			}
 
