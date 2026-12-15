@@ -313,7 +313,9 @@ class QueryIntegration {
 
 			if ( ! defined( 'EP_IS_NETWORK' ) || ! EP_IS_NETWORK ) {
 				// @codeCoverageIgnoreStart
-				$scope = 'current';
+				$scope        = 'current';
+				$site__in     = '';
+				$site__not_in = '';
 				// @codeCoverageIgnoreEnd
 			}
 
