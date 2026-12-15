@@ -282,6 +282,35 @@ class TestTermMultisite extends BaseTestCase {
 	}
 
 	/**
+	 * Test WP Term Query returns no terms when `site__not_in` excludes every indexable site.
+	 *
+	 * @since 5.3.8
+	 * @group term
+	 */
+	public function test_term_query_site__not_in_all_sites() {
+		$sites = ElasticPress\Utils\get_sites();
+
+		if ( ! is_multisite() ) {
+			$this->assertEmpty( $sites );
+			return;
+		}
+
+		$this->ep_factory->category->create();
+		ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		$query = new \WP_Term_Query(
+			[
+				'site__not_in' => wp_list_pluck( $sites, 'blog_id' ),
+				'taxonomy'     => 'category',
+				'hide_empty'   => false,
+				'ep_integrate' => true,
+			]
+		);
+
+		$this->assertEmpty( $query->get_terms() );
+	}
+
+	/**
 	 * Test WP Term Query returns the search data from all the sites except one.
 	 *
 	 * @since 4.4.0

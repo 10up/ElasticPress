@@ -730,7 +730,8 @@ abstract class Indexable {
 	 *
 	 * @param  array  $formatted_args Formatted es query arguments.
 	 * @param  array  $query_args WP_Query args.
-	 * @param  string $index Index(es) to query. Comma separate for multiple. Defaults to current.
+	 * @param  string $index Index(es) to query. Comma separate for multiple. Defaults to current. An empty string
+	 *                       returns no documents.
 	 * @param  mixed  $query_object Could be WP_Query, WP_User_Query, etc.
 	 * @since  3.0
 	 * @return array
@@ -738,6 +739,19 @@ abstract class Indexable {
 	public function query_es( $formatted_args, $query_args, $index = null, $query_object = null ) {
 		if ( null === $index ) {
 			$index = $this->get_index_name();
+		}
+
+		// No index to search, e.g. `site__not_in` excluded every site. Don't query `/_search`: it searches every index.
+		if ( '' === $index ) {
+			return [
+				'found_documents' => [
+					'value'    => 0,
+					'relation' => 'eq',
+				],
+				'documents'       => [],
+				'aggregations'    => [],
+				'suggest'         => [],
+			];
 		}
 
 		return Elasticsearch::factory()->query( $index, $this->slug, $formatted_args, $query_args, $query_object );

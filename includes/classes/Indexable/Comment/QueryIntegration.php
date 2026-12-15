@@ -181,6 +181,7 @@ class QueryIntegration {
 
 			$this->index = implode( ',', $this->index );
 		} elseif ( ! empty( $site__not_in ) ) {
+			$index = [];
 
 			$sites = \get_sites(
 				array(
