@@ -338,6 +338,7 @@ class QueryIntegration {
 
 				$index = implode( ',', $index );
 			} elseif ( ! empty( $site__not_in ) ) {
+				$index = [];
 
 				$sites = \get_sites(
 					array(
@@ -350,11 +351,6 @@ class QueryIntegration {
 						continue;
 					}
 					$index[] = Indexables::factory()->get( 'post' )->get_index_name( $site_id );
-				}
-
-				// No indexable site is left to search.
-				if ( empty( $index ) ) {
-					return [];
 				}
 
 				$index = implode( ',', $index );
