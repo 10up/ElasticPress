@@ -922,6 +922,35 @@ class TestPost extends BaseTestCase {
 	}
 
 	/**
+	 * Test a taxonomy query without the field parameter on a singular query, which WP_Query does not parse.
+	 *
+	 * @since 5.3.8
+	 * @group post
+	 */
+	public function test_tax_query_without_field_on_singular_query() {
+		$post = $this->ep_factory->post->create( array( 'tags_input' => array( 'one' ) ) );
+		$this->ep_factory->post->create();
+
+		ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		$query = new \WP_Query(
+			array(
+				'ep_integrate' => true,
+				'p'            => $post,
+				'tax_query'    => array(
+					array(
+						'taxonomy' => 'post_tag',
+						'terms'    => array( get_term_by( 'slug', 'one', 'post_tag' )->term_id ),
+					),
+				),
+			)
+		);
+
+		$this->assertTrue( $query->elasticsearch_success );
+		$this->assertSame( array( $post ), wp_list_pluck( $query->posts, 'ID' ) );
+	}
+
+	/**
 	 * Test a taxonomy query with term name field
 	 *
 	 * @since 1.8
