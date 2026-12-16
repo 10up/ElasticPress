@@ -651,7 +651,7 @@ class Facets extends Feature {
 	public function get_facetable_taxonomies() {
 		_deprecated_function( __METHOD__, '4.3.0', "\ElasticPress\Features::factory()->get_registered_feature( 'facets' )->types['taxonomy']->get_facetable_taxonomies()" );
 
-		return $this->types['taxonomy']->get_filter_name();
+		return $this->types['taxonomy']->get_facetable_taxonomies();
 	}
 
 	/**
