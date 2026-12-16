@@ -226,4 +226,35 @@ class TestFacetTypePostType extends BaseTestCase {
 		// The preview runs a new query in the global `$wp_query`.
 		$this->assertEmpty( $wp_query->get( 'ep_is_facetable' ) );
 	}
+
+	/**
+	 * Test the widget update method
+	 *
+	 * @since 5.4.0
+	 * @group facets
+	 */
+	public function test_widget_update() {
+		$widget = new \ElasticPress\Feature\Facets\Types\PostType\Widget();
+
+		$instance = $widget->update(
+			[
+				'title'             => '<b>Content type</b>',
+				'orderby_order'     => 'name/asc',
+				'displayCount'      => 'on',
+				'searchPlaceholder' => 'Find a type',
+			],
+			[]
+		);
+
+		$this->assertSame(
+			[
+				'title'             => 'Content type',
+				'orderby'           => 'name',
+				'order'             => 'asc',
+				'displayCount'      => true,
+				'searchPlaceholder' => 'Find a type',
+			],
+			$instance
+		);
+	}
 }

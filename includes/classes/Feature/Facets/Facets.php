@@ -592,6 +592,7 @@ class Facets extends Feature {
 		$widgets[] = 'ep-facet-date';
 		$widgets[] = 'ep-facet-meta';
 		$widgets[] = 'ep-facet-meta-range';
+		$widgets[] = 'ep-facet-post-type';
 
 		return $widgets;
 	}
