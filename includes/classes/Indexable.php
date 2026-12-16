@@ -931,7 +931,8 @@ abstract class Indexable {
 
 				$type = null;
 				if ( ! empty( $single_meta_query['type'] ) ) {
-					$type = strtolower( $single_meta_query['type'] );
+					// DECIMAL(p,s) is a decimal too.
+					$type = preg_replace( '/^decimal\(.*\)$/', 'decimal', strtolower( $single_meta_query['type'] ) );
 				}
 
 				// Comparisons need to look at different paths

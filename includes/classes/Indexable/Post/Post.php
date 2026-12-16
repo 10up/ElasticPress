@@ -1532,7 +1532,9 @@ class Post extends Indexable {
 		}
 
 		if ( ! isset( $meta_type ) && isset( $clause_meta_type ) ) {
-			$meta_type = $from_to_metatypes[ $clause_meta_type ] ?? 'value.sortable';
+			// DECIMAL(p,s) is a decimal too.
+			$clause_meta_type = preg_replace( '/^decimal\(.*\)$/', 'decimal', $clause_meta_type );
+			$meta_type        = $from_to_metatypes[ $clause_meta_type ] ?? 'value.sortable';
 		}
 
 		if ( isset( $meta_type ) && isset( $meta_field ) ) {
