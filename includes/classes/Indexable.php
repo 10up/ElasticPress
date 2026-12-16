@@ -730,7 +730,8 @@ abstract class Indexable {
 	 *
 	 * @param  array  $formatted_args Formatted es query arguments.
 	 * @param  array  $query_args WP_Query args.
-	 * @param  string $index Index(es) to query. Comma separate for multiple. Defaults to current.
+	 * @param  string $index Index(es) to query. Comma separate for multiple. Defaults to current. An empty string
+	 *                       returns no documents.
 	 * @param  mixed  $query_object Could be WP_Query, WP_User_Query, etc.
 	 * @since  3.0
 	 * @return array
@@ -740,7 +741,54 @@ abstract class Indexable {
 			$index = $this->get_index_name();
 		}
 
+		// No index to search, e.g. `site__not_in` excluded every site. Don't query `/_search`: it searches every index.
+		if ( '' === $index ) {
+			return [
+				'found_documents' => [
+					'value'    => 0,
+					'relation' => 'eq',
+				],
+				'documents'       => [],
+				'aggregations'    => [],
+				'suggest'         => [],
+			];
+		}
+
 		return Elasticsearch::factory()->query( $index, $this->slug, $formatted_args, $query_args, $query_object );
+	}
+
+	/**
+	 * Limit a query on the network alias to the indexable sites, leaving some sites out.
+	 *
+	 * A site turned off for indexing keeps its index in the network alias until the next network-wide sync.
+	 *
+	 * @param array $formatted_args Formatted Elasticsearch query.
+	 * @param array $site_ids       IDs of the sites to leave out.
+	 * @since 5.3.8
+	 * @return array
+	 */
+	public function exclude_sites_from_query( $formatted_args, $site_ids ) {
+		$searched_site_ids = array_diff( wp_list_pluck( Utils\get_sites( 0, true ), 'blog_id' ), $site_ids );
+
+		$query = [
+			'bool' => [
+				'filter' => [
+					[
+						'terms' => [
+							'_index' => array_values( array_map( [ $this, 'get_index_name' ], $searched_site_ids ) ),
+						],
+					],
+				],
+			],
+		];
+
+		if ( ! empty( $formatted_args['query'] ) ) {
+			$query['bool']['must'] = [ $formatted_args['query'] ];
+		}
+
+		$formatted_args['query'] = $query;
+
+		return $formatted_args;
 	}
 
 	/**
