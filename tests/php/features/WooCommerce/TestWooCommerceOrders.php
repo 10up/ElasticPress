@@ -370,4 +370,33 @@ class TestWooCommerceOrders extends WooCommerceBaseTestCase {
 		$this->assertCount( 1, $new_notices );
 		$this->assertArrayNotHasKey( 'wc_orders_incompatible', $new_notices );
 	}
+
+	/**
+	 * Test `add_order_items_search` doesn't look up an order for other post types
+	 *
+	 * @group woocommerce
+	 * @group woocommerce-orders
+	 */
+	public function test_add_order_items_search_skips_other_post_types() {
+		global $wpdb;
+
+		// With HPOS, looking up an order queries the orders table.
+		$option_name = \Automattic\WooCommerce\Internal\DataStores\Orders\CustomOrdersTableController::CUSTOM_ORDERS_TABLE_USAGE_ENABLED_OPTION;
+		add_filter(
+			'pre_option_' . $option_name,
+			function () {
+				return 'yes';
+			}
+		);
+
+		$post_id     = $this->ep_factory->post->create();
+		$post_args   = [
+			'post_type' => 'post',
+			'meta'      => [],
+		];
+		$num_queries = $wpdb->num_queries;
+
+		$this->assertSame( $post_args, $this->orders->add_order_items_search( $post_args, $post_id ) );
+		$this->assertSame( $num_queries, $wpdb->num_queries );
+	}
 }

@@ -155,15 +155,15 @@ class Orders {
 	 * @return array
 	 */
 	public function add_order_items_search( $post_args, $post_id ) {
-		$order = wc_get_order( $post_id );
-		if ( ! $order ) {
-			return $post_args;
-		}
-
 		$searchable_post_types = $this->get_admin_searchable_post_types();
 
 		// Make sure it is only WooCommerce orders we touch.
 		if ( ! in_array( $post_args['post_type'], $searchable_post_types, true ) ) {
+			return $post_args;
+		}
+
+		$order = wc_get_order( $post_id );
+		if ( ! $order ) {
 			return $post_args;
 		}
 
