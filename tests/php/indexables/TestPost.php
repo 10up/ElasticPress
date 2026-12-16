@@ -214,6 +214,16 @@ class TestPost extends BaseTestCase {
 	}
 
 	/**
+	 * Test that EP keeps the `delete_post_metadata` value, so other plugins can short-circuit meta deletes
+	 *
+	 * @since 5.3.8
+	 * @group post
+	 */
+	public function test_post_meta_delete_short_circuit_is_kept() {
+		$this->assertFalse( apply_filters( 'delete_post_metadata', false, 1, 'test_key', '', false ) );
+	}
+
+	/**
 	 * Test pagination with offset
 	 *
 	 * @since 2.1
