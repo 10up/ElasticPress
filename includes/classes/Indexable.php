@@ -758,7 +758,7 @@ abstract class Indexable {
 	}
 
 	/**
-	 * Leave the documents of some sites, and of sites that aren't indexable, out of a query on the network alias.
+	 * Limit a query on the network alias to the indexable sites, leaving some sites out.
 	 *
 	 * A site turned off for indexing keeps its index in the network alias until the next network-wide sync.
 	 *
@@ -768,25 +768,14 @@ abstract class Indexable {
 	 * @return array
 	 */
 	public function exclude_sites_from_query( $formatted_args, $site_ids ) {
-		$non_indexable_site_ids = \get_sites(
-			[
-				'fields'     => 'ids',
-				'number'     => 0,
-				'meta_query' => [
-					[
-						'key'   => 'ep_indexable',
-						'value' => 'no',
-					],
-				],
-			]
-		);
+		$searched_site_ids = array_diff( wp_list_pluck( Utils\get_sites( 0, true ), 'blog_id' ), $site_ids );
 
 		$query = [
 			'bool' => [
-				'must_not' => [
+				'filter' => [
 					[
 						'terms' => [
-							'_index' => array_map( [ $this, 'get_index_name' ], array_merge( $site_ids, $non_indexable_site_ids ) ),
+							'_index' => array_values( array_map( [ $this, 'get_index_name' ], $searched_site_ids ) ),
 						],
 					],
 				],
