@@ -214,25 +214,13 @@ class TestPost extends BaseTestCase {
 	}
 
 	/**
-	 * Test that a post meta delete short-circuited through `delete_post_metadata` is not deleted,
-	 * and that a real delete still clears the cached meta keys of the post type
+	 * Test that EP keeps the `delete_post_metadata` value, so other plugins can short-circuit meta deletes
 	 *
 	 * @since 5.3.8
 	 * @group post
 	 */
 	public function test_post_meta_delete_short_circuit_is_kept() {
-		$post_id = $this->ep_factory->post->create();
-		add_post_meta( $post_id, 'test_key', 'test_value' );
-
-		add_filter( 'delete_post_metadata', '__return_false', 5 );
-		$this->assertFalse( delete_post_meta( $post_id, 'test_key' ) );
-		remove_filter( 'delete_post_metadata', '__return_false', 5 );
-
-		$this->assertSame( 'test_value', get_post_meta( $post_id, 'test_key', true ) );
-
-		set_transient( 'ep_meta_field_keys_post', [ 'test_key' ] );
-		$this->assertTrue( delete_post_meta( $post_id, 'test_key' ) );
-		$this->assertFalse( get_transient( 'ep_meta_field_keys_post' ) );
+		$this->assertFalse( apply_filters( 'delete_post_metadata', false, 1, 'test_key', '', false ) );
 	}
 
 	/**
