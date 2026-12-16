@@ -758,6 +758,51 @@ abstract class Indexable {
 	}
 
 	/**
+	 * Leave the documents of some sites, and of sites that aren't indexable, out of a query on the network alias.
+	 *
+	 * A site turned off for indexing keeps its index in the network alias until the next network-wide sync.
+	 *
+	 * @param array $formatted_args Formatted Elasticsearch query.
+	 * @param array $site_ids       IDs of the sites to leave out.
+	 * @since 5.3.8
+	 * @return array
+	 */
+	public function exclude_sites_from_query( $formatted_args, $site_ids ) {
+		$non_indexable_site_ids = \get_sites(
+			[
+				'fields'     => 'ids',
+				'number'     => 0,
+				'meta_query' => [
+					[
+						'key'   => 'ep_indexable',
+						'value' => 'no',
+					],
+				],
+			]
+		);
+
+		$query = [
+			'bool' => [
+				'must_not' => [
+					[
+						'terms' => [
+							'_index' => array_map( [ $this, 'get_index_name' ], array_merge( $site_ids, $non_indexable_site_ids ) ),
+						],
+					],
+				],
+			],
+		];
+
+		if ( ! empty( $formatted_args['query'] ) ) {
+			$query['bool']['must'] = [ $formatted_args['query'] ];
+		}
+
+		$formatted_args['query'] = $query;
+
+		return $formatted_args;
+	}
+
+	/**
 	 * Check to see if we should allow elasticpress to override this query
 	 *
 	 * @param \WP_Query|\WP_User_Query|\WP_Term_Query $query WP_Query or WP_User_Query or WP_Term_Query instance

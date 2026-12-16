@@ -36,6 +36,13 @@ class QueryIntegration {
 	public $index = '';
 
 	/**
+	 * IDs of the sites left out of the query, so the descendants query leaves them out too
+	 *
+	 * @var array
+	 */
+	protected $excluded_sites = [];
+
+	/**
 	 * Sets up the appropriate actions and filters.
 	 *
 	 * @param string $indexable_slug Indexable slug. Optional.
@@ -168,7 +175,8 @@ class QueryIntegration {
 			$scope = 'current';
 		}
 
-		$this->index = null;
+		$this->index          = null;
+		$this->excluded_sites = [];
 
 		if ( 'all' === $scope ) {
 			$this->index = $this->indexable->get_network_alias();
@@ -181,23 +189,9 @@ class QueryIntegration {
 
 			$this->index = implode( ',', $this->index );
 		} elseif ( ! empty( $site__not_in ) ) {
-			$index = [];
-
-			$sites = \get_sites(
-				array(
-					'fields'       => 'ids',
-					'site__not_in' => $site__not_in,
-				)
-			);
-			foreach ( $sites as $site_id ) {
-				if ( ! Utils\is_site_indexable( $site_id ) ) {
-					continue;
-				}
-				$index[] = Indexables::factory()->get( 'comment' )->get_index_name( $site_id );
-			}
-
-			$this->index = implode( ',', $index );
-
+			$this->index          = $this->indexable->get_network_alias();
+			$this->excluded_sites = $site__not_in;
+			$formatted_args       = $this->indexable->exclude_sites_from_query( $formatted_args, $site__not_in );
 		}
 
 		$ep_query = $this->indexable->query_es( $formatted_args, $query->query_vars, $this->index, $query );
@@ -319,7 +313,12 @@ class QueryIntegration {
 				$parent_query_args['number']       = 0;
 
 				$formatted_args = $this->indexable->format_args( $parent_query_args );
-				$ep_query       = $this->indexable->query_es( $formatted_args, $query_vars, $this->index );
+
+				if ( $this->excluded_sites ) {
+					$formatted_args = $this->indexable->exclude_sites_from_query( $formatted_args, $this->excluded_sites );
+				}
+
+				$ep_query = $this->indexable->query_es( $formatted_args, $query_vars, $this->index );
 
 				if ( false === $ep_query ) {
 					$level_comments = [];

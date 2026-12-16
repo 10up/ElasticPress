@@ -10,7 +10,6 @@ namespace ElasticPress\Indexable\Term;
 
 use WP_Term_Query;
 use ElasticPress\Indexables;
-use ElasticPress\Utils;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
@@ -152,21 +151,8 @@ class QueryIntegration {
 
 				$index = implode( ',', $index );
 			} elseif ( ! empty( $site__not_in ) ) {
-				$index = [];
-
-				$sites = \get_sites(
-					array(
-						'fields'       => 'ids',
-						'site__not_in' => $site__not_in,
-					)
-				);
-				foreach ( $sites as $site_id ) {
-					if ( ! Utils\is_site_indexable( $site_id ) ) {
-						continue;
-					}
-					$index[] = Indexables::factory()->get( 'term' )->get_index_name( $site_id );
-				}
-				$index = implode( ',', $index );
+				$index          = $indexable->get_network_alias();
+				$formatted_args = $indexable->exclude_sites_from_query( $formatted_args, $site__not_in );
 			}
 
 			$ep_query = $indexable->query_es( $formatted_args, $query->query_vars, $index );

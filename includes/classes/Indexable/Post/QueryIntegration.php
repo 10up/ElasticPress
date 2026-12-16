@@ -338,22 +338,8 @@ class QueryIntegration {
 
 				$index = implode( ',', $index );
 			} elseif ( ! empty( $site__not_in ) ) {
-				$index = [];
-
-				$sites = \get_sites(
-					array(
-						'fields'       => 'ids',
-						'site__not_in' => $site__not_in,
-					)
-				);
-				foreach ( $sites as $site_id ) {
-					if ( ! Utils\is_site_indexable( $site_id ) ) {
-						continue;
-					}
-					$index[] = Indexables::factory()->get( 'post' )->get_index_name( $site_id );
-				}
-
-				$index = implode( ',', $index );
+				$index          = Indexables::factory()->get( 'post' )->get_network_alias();
+				$formatted_args = Indexables::factory()->get( 'post' )->exclude_sites_from_query( $formatted_args, $site__not_in );
 			}
 
 			$ep_query = Indexables::factory()->get( 'post' )->query_es( $formatted_args, $query->query_vars, $index, $query );
