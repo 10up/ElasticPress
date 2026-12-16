@@ -102,6 +102,12 @@ class TestFacetTypeTaxonomy extends BaseTestCase {
 
 		$facetable_taxonomies = array_keys( $facet_type->get_facetable_taxonomies() );
 		$this->assertNotContains( 'category', $facetable_taxonomies );
+
+		/**
+		 * Test the deprecated method on the feature returns the same taxonomies
+		 */
+		$this->setExpectedDeprecated( 'ElasticPress\Feature\Facets\Facets::get_facetable_taxonomies' );
+		$this->assertSame( $facet_type->get_facetable_taxonomies(), $facet_feature->get_facetable_taxonomies() );
 	}
 
 	/**
