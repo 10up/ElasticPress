@@ -6972,6 +6972,54 @@ class TestPost extends BaseTestCase {
 	}
 
 	/**
+	 * Test that prepare_document() renders the content with the post as the global post, and keeps using that post when
+	 * rendering changes the global post.
+	 *
+	 * @since 5.3.8
+	 * @group post
+	 */
+	public function test_prepare_document_when_rendering_content_changes_global_post() {
+		$other_post_id = $this->ep_factory->post->create();
+
+		add_filter(
+			'the_content',
+			function () use ( $other_post_id ) {
+				$post_id = get_the_ID();
+
+				$query = new \WP_Query( [ 'p' => $other_post_id ] );
+				$query->the_post();
+				wp_reset_postdata();
+
+				return "Rendered for {$post_id}";
+			}
+		);
+
+		$page_id  = $this->ep_factory->post->create( [ 'post_type' => 'page' ] );
+		$document = Indexables::factory()->get( 'post' )->prepare_document( $page_id );
+
+		$this->assertStringContainsString( "Rendered for {$page_id}", $document['post_content_filtered'] );
+		$this->assertSame( 'page', $document['post_type'] );
+	}
+
+	/**
+	 * Test that prepare_document() does not set up the post data when it does not render the content.
+	 *
+	 * @since 5.3.8
+	 * @group post
+	 */
+	public function test_prepare_document_without_filtered_content_does_not_set_up_post_data() {
+		$post_id        = $this->ep_factory->post->create();
+		$the_post_count = did_action( 'the_post' );
+
+		add_filter( 'ep_allow_post_content_filtered_index', '__return_false' );
+
+		$document = Indexables::factory()->get( 'post' )->prepare_document( $post_id );
+
+		$this->assertSame( '', $document['post_content_filtered'] );
+		$this->assertSame( $the_post_count, did_action( 'the_post' ) );
+	}
+
+	/**
 	 * Tests root taxonomy queries inside format_args.
 	 *
 	 * @return void
