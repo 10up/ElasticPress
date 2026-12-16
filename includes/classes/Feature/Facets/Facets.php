@@ -547,7 +547,22 @@ class Facets extends Feature {
 			}
 		}
 
-		$query_string = build_query( $query_params );
+		/*
+		 * Encode what would cut short or change a value, like the "&" in "AT&T", and what esc_url() removes, like
+		 * quotes. Commas between values and term slugs, which are already percent-encoded, stay readable.
+		 */
+		$query_string = build_query(
+			map_deep(
+				$query_params,
+				function ( $value ) {
+					if ( ! is_string( $value ) ) {
+						return $value;
+					}
+
+					return preg_replace_callback( '/[\s"#&+<>\\\\^`{}]/', fn ( $matches ) => rawurlencode( $matches[0] ), $value );
+				}
+			)
+		);
 
 		/**
 		 * Filter facet query string

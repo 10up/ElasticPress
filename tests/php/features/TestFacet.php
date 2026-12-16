@@ -252,6 +252,14 @@ class TestFacet extends BaseTestCase {
 		add_filter( 'ep_facet_filter_name', $change_ep_facet_filter_name );
 		$this->assertEquals( 'test/?ep_custom_filter_category=augue,consectetur&s=dolor', $facet_feature->build_query_url( $filters ) );
 		remove_filter( 'ep_facet_filter_name', $change_ep_facet_filter_name );
+
+		/**
+		 * Test values are encoded, except term slugs, which are already percent-encoded
+		 */
+		$filters['s'] = 'AT&T #1+2';
+
+		$filters['taxonomies']['category']['terms'] = [ '%d8%ba%d9%8a%d8%b1' => 1 ];
+		$this->assertEquals( 'test/?ep_filter_category=%d8%ba%d9%8a%d8%b1&s=AT%26T%20%231%2B2', $facet_feature->build_query_url( $filters ) );
 	}
 
 	/**
