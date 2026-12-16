@@ -234,8 +234,10 @@ class Post extends Indexable {
 
 		$post_count = 0;
 
+		// wp_count_posts() counts by post type and status only, so with these args its count wouldn't match the query.
 		if ( ! isset( $query_args['post_type'] ) || isset( $query_args['ep_indexing_upper_limit_object_id'] )
-		|| isset( $query_args['ep_indexing_lower_limit_object_id'] ) ) {
+		|| isset( $query_args['ep_indexing_lower_limit_object_id'] ) || ! empty( $query_args['tax_query'] )
+		|| ! empty( $query_args['meta_query'] ) || ! empty( $query_args['date_query'] ) ) {
 			return $post_count;
 		}
 
@@ -255,8 +257,19 @@ class Post extends Indexable {
 		 *
 		 * The if below will pass if `has_password` is false but not null.
 		 */
-		if ( isset( $query_args['has_password'] ) && ! $query_args['has_password'] ) {
-			$posts_with_password = (int) $wpdb->get_var( "SELECT COUNT(1) AS posts_with_password FROM {$wpdb->posts} WHERE post_password != ''" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		if ( $post_count && isset( $query_args['has_password'] ) && ! $query_args['has_password'] ) {
+			$post_types    = $query_args['post_type'];
+			$post_statuses = $query_args['post_status'];
+
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$posts_with_password = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT COUNT(1) FROM {$wpdb->posts} WHERE post_password != ''
+					AND post_type IN (" . implode( ',', array_fill( 0, count( $post_types ), '%s' ) ) . ')
+					AND post_status IN (' . implode( ',', array_fill( 0, count( $post_statuses ), '%s' ) ) . ')',
+					array_merge( $post_types, $post_statuses )
+				)
+			);
 
 			$post_count -= $posts_with_password;
 		}
