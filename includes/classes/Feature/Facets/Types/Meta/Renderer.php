@@ -315,6 +315,12 @@ class Renderer extends \ElasticPress\Feature\Facets\Renderer {
 			return false;
 		}
 
+		// Like the filters, only list values of meta fields set up as facets.
+		/** This filter is documented in includes/classes/Feature/Facets/Types/Meta/FacetType.php */
+		if ( apply_filters( 'ep_facet_should_check_if_allowed', true ) ) {
+			return in_array( $this->meta_field, $feature->types['meta']->get_facets_meta_fields(), true );
+		}
+
 		return true;
 	}
 

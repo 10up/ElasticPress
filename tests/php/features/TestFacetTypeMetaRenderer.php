@@ -175,5 +175,19 @@ class TestFacetTypeMetaRenderer extends BaseTestCase {
 		$this->assertStringContainsString( 'publish-value', $output );
 		$this->assertStringContainsString( 'private-value', $output );
 		$this->assertStringNotContainsString( 'draft-value', $output );
+
+		// Values of meta fields not set up as facets are not listed.
+		remove_all_filters( 'ep_facet_meta_fields' );
+
+		ob_start();
+		( new Renderer() )->render(
+			[],
+			[
+				'facet'             => 'facet_test_key',
+				'displayCount'      => true,
+				'searchPlaceholder' => '',
+			]
+		);
+		$this->assertEmpty( ob_get_clean() );
 	}
 }
