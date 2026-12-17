@@ -78,6 +78,12 @@ class Block extends \ElasticPress\Feature\Facets\Block {
 
 		$attributes['isPreview'] = $this->is_preview( $attributes );
 
+		// Blocks added before 4.7.0 may have no facet saved: their editor showed the first taxonomy without saving it.
+		if ( empty( $attributes['facet'] ) ) {
+			$taxonomies          = Features::factory()->get_registered_feature( 'facets' )->types['taxonomy']->get_facetable_taxonomies();
+			$attributes['facet'] = array_key_first( $taxonomies );
+		}
+
 		if ( $attributes['isPreview'] ) {
 			$search = Features::factory()->get_registered_feature( 'search' );
 
