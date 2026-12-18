@@ -80,8 +80,7 @@ class Block extends \ElasticPress\Feature\Facets\Block {
 
 		// Blocks added before 4.7.0 may have no facet saved: their editor showed the first taxonomy without saving it.
 		if ( empty( $attributes['facet'] ) ) {
-			$taxonomies          = Features::factory()->get_registered_feature( 'facets' )->types['taxonomy']->get_facetable_taxonomies();
-			$attributes['facet'] = array_key_first( $taxonomies );
+			$attributes['facet'] = array_key_first( Features::factory()->get_registered_feature( 'facets' )->types['taxonomy']->get_facetable_taxonomies() );
 		}
 
 		if ( $attributes['isPreview'] ) {

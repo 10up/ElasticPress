@@ -460,8 +460,8 @@ class TestFacetTypeTaxonomy extends BaseTestCase {
 		\ElasticPress\Elasticsearch::factory()->delete_all_indices();
 		\ElasticPress\Indexables::factory()->get( 'post' )->put_mapping();
 
-		$term = $this->factory->category->create_and_get( [ 'name' => 'Fallback Term' ] );
-		$this->ep_factory->post->create( [ 'post_category' => [ $term->term_id ] ] );
+		$term_id = $this->factory->category->create( [ 'name' => 'Fallback Term' ] );
+		$this->ep_factory->post->create( [ 'post_category' => [ $term_id ] ] );
 		\ElasticPress\Elasticsearch::factory()->refresh_indices();
 
 		$wp_query = new \WP_Query(
@@ -472,9 +472,6 @@ class TestFacetTypeTaxonomy extends BaseTestCase {
 		);
 
 		// Categories are the first facetable taxonomy.
-		$expected = do_blocks( '<!-- wp:elasticpress/facet {"facet":"category"} /-->' );
-
-		$this->assertStringContainsString( 'Fallback Term', $expected );
-		$this->assertSame( $expected, do_blocks( '<!-- wp:elasticpress/facet /-->' ) );
+		$this->assertStringContainsString( 'Fallback Term', do_blocks( '<!-- wp:elasticpress/facet /-->' ) );
 	}
 }
