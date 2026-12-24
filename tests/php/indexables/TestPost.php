@@ -6866,6 +6866,54 @@ class TestPost extends BaseTestCase {
 	}
 
 	/**
+	 * Tests the DB count query_db falls back to when its query finds no posts.
+	 *
+	 * @group post
+	 */
+	public function test_query_db_total_objects_from_db() {
+		$indexable_post_object = new \ElasticPress\Indexable\Post\Post();
+
+		$this->ep_factory->post->create_many( 2 );
+		$this->ep_factory->post->create( [ 'post_password' => '123' ] );
+		$this->ep_factory->post->create(
+			[
+				'post_status'   => 'draft',
+				'post_password' => '123',
+			]
+		);
+		$this->ep_factory->post->create(
+			[
+				'post_type'     => 'page',
+				'post_password' => '123',
+			]
+		);
+
+		// Only posts with a password of the query's post types and statuses are left out.
+		$results = $indexable_post_object->query_db(
+			[
+				'post_type'    => [ 'page' ],
+				'cache_buster' => wp_generate_uuid4(), // get_total_objects_for_query returns a cached count otherwise
+			]
+		);
+		$this->assertSame( 0, $results['total_objects'] );
+
+		// The DB count can't apply a tax_query.
+		$term    = wp_insert_term( 'Unused', 'category' );
+		$results = $indexable_post_object->query_db(
+			[
+				'tax_query'    => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
+					[
+						'taxonomy' => 'category',
+						'terms'    => $term['term_id'],
+					],
+				],
+				'cache_buster' => wp_generate_uuid4(),
+			]
+		);
+		$this->assertSame( 0, $results['total_objects'] );
+	}
+
+	/**
 	 * Tests that query_db always returns posts ordered by ID in descending order.
 	 *
 	 * @return void
