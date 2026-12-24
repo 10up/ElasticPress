@@ -1971,6 +1971,9 @@ class Post extends Indexable {
 		 */
 		if ( ! empty( $query->tax_query ) && ! empty( $query->tax_query->queries ) ) {
 			$args['tax_query'] = $query->tax_query->queries;
+		} elseif ( ! empty( $args['tax_query'] ) ) {
+			// WP_Query doesn't parse `tax_query` on singular queries, so fill in the clause defaults (like `field`) here.
+			$args['tax_query'] = ( new \WP_Tax_Query( $args['tax_query'] ) )->queries;
 		}
 
 		if ( empty( $args['tax_query'] ) ) {
