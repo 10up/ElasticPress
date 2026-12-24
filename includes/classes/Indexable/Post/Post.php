@@ -485,9 +485,7 @@ class Post extends Indexable {
 	 * @return bool|array
 	 */
 	public function prepare_document( $post_id ) {
-		global $post;
 		$post = get_post( $post_id );
-		setup_postdata( $post );
 
 		if ( empty( $post ) ) {
 			return false;
@@ -550,6 +548,8 @@ class Post extends Indexable {
 		// To prevent infinite loop, we don't queue when updated_postmeta.
 		remove_action( 'updated_postmeta', [ $this->sync_manager, 'action_queue_meta_sync' ], 10 );
 
+		$post_content_filtered = '';
+
 		/**
 		 * Filter to allow indexing of filtered post content
 		 *
@@ -557,7 +557,13 @@ class Post extends Indexable {
 		 * @param  {bool} $ignore True to allow
 		 * @return  {bool} New value
 		 */
-		$post_content_filtered_allowed = apply_filters( 'ep_allow_post_content_filtered_index', true );
+		if ( apply_filters( 'ep_allow_post_content_filtered_index', true ) ) {
+			// Blocks and shortcodes may need the post as the global post while rendering.
+			$GLOBALS['post'] = $post;
+			setup_postdata( $post );
+			$post_content_filtered = apply_filters( 'the_content', $post->post_content );
+			wp_reset_postdata();
+		}
 
 		$post_args = array(
 			'post_id'               => $post_id,
@@ -567,7 +573,7 @@ class Post extends Indexable {
 			'post_date_gmt'         => $post_date_gmt,
 			'post_title'            => $post->post_title,
 			'post_excerpt'          => $post->post_excerpt,
-			'post_content_filtered' => $post_content_filtered_allowed ? apply_filters( 'the_content', $post->post_content ) : '',
+			'post_content_filtered' => $post_content_filtered,
 			'post_content'          => $post->post_content,
 			'post_status'           => $post->post_status,
 			'post_name'             => $post->post_name,
