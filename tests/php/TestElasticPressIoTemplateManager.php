@@ -86,6 +86,8 @@ class TestElasticPressIoTemplateManager extends BaseTestCase {
 
 	/**
 	 * Test get_hook_prefix replaces hyphens with underscores.
+	 *
+	 * @group epio
 	 */
 	public function test_get_hook_prefix() {
 		$manager = $this->get_mock_manager( 'test-feature-slug' );
@@ -97,6 +99,8 @@ class TestElasticPressIoTemplateManager extends BaseTestCase {
 
 	/**
 	 * Test epio_save_search_template fires action with correct template argument.
+	 *
+	 * @group epio
 	 */
 	public function test_epio_save_search_template() {
 		$manager = $this->get_mock_manager();
@@ -122,6 +126,8 @@ class TestElasticPressIoTemplateManager extends BaseTestCase {
 
 	/**
 	 * Test epio_delete_search_template fires action.
+	 *
+	 * @group epio
 	 */
 	public function test_epio_delete_search_template() {
 		$manager = $this->get_mock_manager();
@@ -142,6 +148,8 @@ class TestElasticPressIoTemplateManager extends BaseTestCase {
 
 	/**
 	 * Test epio_get_search_template returns error or template body.
+	 *
+	 * @group epio
 	 */
 	public function test_epio_get_search_template() {
 		$manager = $this->get_mock_manager();
@@ -181,6 +189,8 @@ class TestElasticPressIoTemplateManager extends BaseTestCase {
 
 	/**
 	 * Test after_update_feature triggers save on activation and delete on deactivation.
+	 *
+	 * @group epio
 	 */
 	public function test_after_update_feature() {
 		$manager = $this->get_mock_manager();
