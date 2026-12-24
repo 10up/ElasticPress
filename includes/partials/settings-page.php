@@ -78,7 +78,7 @@ $bulk_setting = Utils\get_option( 'ep_bulk_setting', 350 );
 								 */
 								$show_host = apply_filters( 'ep_admin_show_host', true );
 								$disabled  = $wpconfig || ! $show_host;
-								$value     = $show_host ? esc_url( $host ) : __( '••••••••••••••••', 'elasticpress' );
+								$value     = $show_host ? esc_url( $wpconfig ? Utils\redact_url_credentials( $host ) : $host ) : __( '••••••••••••••••', 'elasticpress' );
 								?>
 								<input <?php disabled( $disabled, true, true ); ?> placeholder="https://" type="text" value="<?php echo esc_attr( $value ); ?>" name="ep_host" id="ep_host">
 								<?php if ( $show_host ) : ?>

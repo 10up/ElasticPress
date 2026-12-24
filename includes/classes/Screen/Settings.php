@@ -84,6 +84,10 @@ class Settings {
 			return;
 		}
 
+		if ( ! current_user_can( Utils\get_admin_capability() ) ) {
+			return;
+		}
+
 		$this->prev_ep_language     = Utils\get_language();
 		$this->prev_ep_host         = Utils\get_host();
 		$this->prev_ep_credentials  = Utils\get_epio_credentials();

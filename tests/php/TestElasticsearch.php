@@ -22,7 +22,7 @@ class TestElasticsearch extends BaseTestCase {
 	 * @since 0.1.0
 	 * @group elasticsearch
 	 */
-	public function testGetClusterStatus() {
+	public function test_get_cluster_status() {
 
 		$status_indexed = ElasticPress\Elasticsearch::factory()->get_cluster_status();
 
@@ -59,7 +59,7 @@ class TestElasticsearch extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group elasticsearch
 	 */
-	public function testGetDocuments() {
+	public function test_get_documents() {
 
 		$post_ids   = array();
 		$post_ids[] = $this->ep_factory->post->create();
@@ -100,7 +100,7 @@ class TestElasticsearch extends BaseTestCase {
 	/**
 	 * Test get documents returning only some source fields
 	 *
-	 * @since 5.4.0
+	 * @since 5.3.6
 	 * @group elasticsearch
 	 */
 	public function test_get_documents_source_includes() {
@@ -141,7 +141,7 @@ class TestElasticsearch extends BaseTestCase {
 	/**
 	 * Test that get documents sends the source fields in the request path, after the path filter
 	 *
-	 * @since 5.4.0
+	 * @since 5.3.6
 	 * @group elasticsearch
 	 */
 	public function test_get_documents_source_includes_request_path() {
@@ -189,7 +189,7 @@ class TestElasticsearch extends BaseTestCase {
 	 * @since 4.4.0
 	 * @group elasticsearch
 	 */
-	public function testUpdateIndexSettings() {
+	public function test_update_index_settings() {
 		$index_name = 'lorem-ipsum';
 		$settings   = [ 'test' ];
 
@@ -358,8 +358,9 @@ class TestElasticsearch extends BaseTestCase {
 	 * Test the format_request_headers method
 	 *
 	 * @since 4.5.0
+	 * @group elasticsearch
 	 */
-	public function testFormatRequestHeaders() {
+	public function test_format_request_headers() {
 		/**
 		 * Test the default behavior
 		 */
@@ -412,8 +413,9 @@ class TestElasticsearch extends BaseTestCase {
 	 * Test the get_indices_comparison method
 	 *
 	 * @since 4.6.0
+	 * @group elasticsearch
 	 */
-	public function testGetIndicesComparison() {
+	public function test_get_indices_comparison() {
 		ElasticPress\Features::factory()->activate_feature( 'terms' );
 		ElasticPress\Features::factory()->setup_features();
 
@@ -471,7 +473,7 @@ class TestElasticsearch extends BaseTestCase {
 	 * @since 5.1.4
 	 * @group elasticsearch
 	 */
-	public function testEpDisableQueryLoggingFilter() {
+	public function test_ep_disable_query_logging_filter() {
 		$elasticsearch = new \ElasticPress\Elasticsearch();
 
 		$reflection = new \ReflectionClass( $elasticsearch );
@@ -530,6 +532,31 @@ class TestElasticsearch extends BaseTestCase {
 	}
 
 	/**
+	 * Test that remote_request() keeps every query parameter of the path
+	 *
+	 * @since 5.3.7
+	 * @group elasticsearch
+	 */
+	public function test_remote_request_keeps_all_query_params() {
+		$urls = [];
+		add_filter(
+			'ep_pre_request_url',
+			function ( $url ) use ( &$urls ) {
+				$urls[] = $url;
+				return $url;
+			}
+		);
+
+		$response = ElasticPress\Elasticsearch::factory()->remote_request( '_cat/health?format=json&h=status' );
+
+		$this->assertCount( 1, $urls );
+		$this->assertStringEndsWith( '/_cat/health?format=json&h=status', $urls[0] );
+
+		$health = json_decode( wp_remote_retrieve_body( $response ), true );
+		$this->assertSame( [ 'status' ], array_keys( $health[0] ) );
+	}
+
+	/**
 	 * Test the ep_get_query_log filter
 	 *
 	 * @since 5.3.0
@@ -557,5 +584,176 @@ class TestElasticsearch extends BaseTestCase {
 		$this->assertSame( $new_query, $elasticsearch->get_query_log() );
 
 		remove_filter( 'ep_get_query_log', $add_query );
+	}
+
+	/**
+	 * Test get_total_hits_from_query() with and without `hits.total`
+	 *
+	 * @since 5.3.6
+	 * @group elasticsearch
+	 */
+	public function test_get_total_hits_from_query() {
+		$elasticsearch = new \ElasticPress\Elasticsearch();
+
+		$this->assertSame( 0, $elasticsearch->get_total_hits_from_query( [] ) );
+		$this->assertSame( 0, $elasticsearch->get_total_hits_from_query( [ 'hits' => [ 'total' => 0 ] ] ) );
+		$this->assertSame(
+			25,
+			$elasticsearch->get_total_hits_from_query(
+				[
+					'hits' => [
+						'total' => 25,
+						'hits'  => [ [], [] ],
+					],
+				]
+			)
+		);
+	}
+
+	/**
+	 * Test get_total_hits_from_query() when `track_total_hits` is false and `hits.total` is omitted
+	 *
+	 * @since 5.3.6
+	 * @group elasticsearch
+	 */
+	public function test_get_total_hits_from_query_without_total() {
+		$elasticsearch = new \ElasticPress\Elasticsearch();
+
+		$response = [
+			'hits' => [
+				'max_score' => 1.0,
+				'hits'      => [ [ '_id' => '1' ], [ '_id' => '2' ] ],
+			],
+		];
+
+		$this->assertSame( 0, $elasticsearch->get_total_hits_from_query( $response ) );
+	}
+
+	/**
+	 * Test delete_by_query
+	 *
+	 * @since 5.3.7
+	 * @group elasticsearch
+	 */
+	public function test_delete_by_query() {
+		$indexable = \ElasticPress\Indexables::factory()->get( 'post' );
+
+		$keep_id   = $this->ep_factory->post->create( [ 'post_title' => 'keep me' ] );
+		$delete_id = $this->ep_factory->post->create( [ 'post_title' => 'delete me' ] );
+		\ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		$response = \ElasticPress\Elasticsearch::factory()->delete_by_query(
+			$indexable->get_index_name(),
+			[ 'term' => [ 'post_id' => $delete_id ] ]
+		);
+		\ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		$this->assertSame( 1, $response['deleted'] );
+		$this->assertFalse( $indexable->get( $delete_id ) );
+		$this->assertNotEmpty( $indexable->get( $keep_id ) );
+
+		// In the background, the response has the task ID.
+		$response = \ElasticPress\Elasticsearch::factory()->delete_by_query(
+			$indexable->get_index_name(),
+			[ 'term' => [ 'post_id' => $keep_id ] ],
+			false
+		);
+		$this->assertArrayHasKey( 'task', $response );
+
+		// Failed requests return an error with the status code.
+		$response = \ElasticPress\Elasticsearch::factory()->delete_by_query( 'ep-index-that-does-not-exist', [ 'match_all' => (object) [] ] );
+		$this->assertWPError( $response );
+		$this->assertSame( 404, $response->get_error_data()['status'] );
+	}
+
+	/**
+	 * Test update_by_query
+	 *
+	 * @since 5.3.7
+	 * @group elasticsearch
+	 */
+	public function test_update_by_query() {
+		$indexable = \ElasticPress\Indexables::factory()->get( 'post' );
+
+		$keep_id   = $this->ep_factory->post->create( [ 'post_title' => 'keep me' ] );
+		$update_id = $this->ep_factory->post->create( [ 'post_title' => 'update me' ] );
+		\ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		$script = [
+			'source' => 'ctx._source.post_title = params.title',
+			'lang'   => 'painless',
+			'params' => [ 'title' => 'updated' ],
+		];
+
+		$response = \ElasticPress\Elasticsearch::factory()->update_by_query(
+			$indexable->get_index_name(),
+			[ 'term' => [ 'post_id' => $update_id ] ],
+			$script
+		);
+		\ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		$this->assertSame( 1, $response['updated'] );
+		$this->assertSame( 'updated', $indexable->get( $update_id )['post_title'] );
+		$this->assertSame( 'keep me', $indexable->get( $keep_id )['post_title'] );
+
+		// In the background, the response has the task ID.
+		$response = \ElasticPress\Elasticsearch::factory()->update_by_query(
+			$indexable->get_index_name(),
+			[ 'term' => [ 'post_id' => $keep_id ] ],
+			$script,
+			false
+		);
+		$this->assertArrayHasKey( 'task', $response );
+
+		// Failed requests return an error with the status code.
+		$response = \ElasticPress\Elasticsearch::factory()->update_by_query( 'ep-index-that-does-not-exist', [ 'match_all' => (object) [] ], $script );
+		$this->assertWPError( $response );
+		$this->assertSame( 404, $response->get_error_data()['status'] );
+	}
+
+	/**
+	 * Test that update_by_query sends the script as `inline` to Elasticsearch versions before 5.6
+	 *
+	 * @since 5.3.7
+	 * @group elasticsearch
+	 */
+	public function test_update_by_query_inline_script_on_old_versions() {
+		$bodies = [];
+		add_filter(
+			'pre_http_request',
+			function ( $response, $args, $url ) use ( &$bodies ) {
+				if ( false === strpos( $url, '_update_by_query' ) ) {
+					return $response;
+				}
+
+				$bodies[] = json_decode( $args['body'], true );
+
+				return [
+					'headers'  => [],
+					'body'     => '{}',
+					'response' => [
+						'code'    => 200,
+						'message' => 'OK',
+					],
+					'cookies'  => [],
+				];
+			},
+			10,
+			3
+		);
+
+		$script = [ 'source' => 'ctx.op = "noop"' ];
+
+		\ElasticPress\Elasticsearch::factory()->update_by_query( 'test-index', [ 'match_all' => (object) [] ], $script );
+
+		$set_version = function () {
+			return '5.2.2';
+		};
+		add_filter( 'ep_elasticsearch_version', $set_version );
+		\ElasticPress\Elasticsearch::factory()->update_by_query( 'test-index', [ 'match_all' => (object) [] ], $script );
+		remove_filter( 'ep_elasticsearch_version', $set_version );
+
+		$this->assertSame( [ 'source' => 'ctx.op = "noop"' ], $bodies[0]['script'] );
+		$this->assertSame( [ 'inline' => 'ctx.op = "noop"' ], $bodies[1]['script'] );
 	}
 }

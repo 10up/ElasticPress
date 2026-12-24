@@ -58,6 +58,7 @@ class DidYouMean extends Feature {
 	public function setup() {
 		add_filter( 'ep_post_mapping', [ $this, 'add_mapping' ] );
 		add_filter( 'ep_post_formatted_args', [ $this, 'add_query_args' ], 10, 3 );
+		add_filter( 'ep_post_formatted_args', [ $this, 'add_suggestion_collate' ], 9999 );
 		add_filter( 'ep_integrate_search_queries', [ $this, 'set_ep_suggestion' ], 10, 2 );
 		add_action( 'template_redirect', [ $this, 'automatically_redirect_user' ] );
 		add_action( 'ep_suggestions', [ $this, 'the_output' ] );
@@ -132,7 +133,7 @@ class DidYouMean extends Feature {
 			return false;
 		}
 
-		$html = sprintf( '<span class="ep-spell-suggestion">%s: <a href="%s">%s</a>?</span>', esc_html__( 'Did you mean', 'elasticpress' ), get_search_link( $term ), $term );
+		$html = sprintf( '<span class="ep-spell-suggestion">%s: <a href="%s">%s</a>?</span>', esc_html__( 'Did you mean', 'elasticpress' ), esc_url( get_search_link( $term ) ), esc_html( $term ) );
 
 		$html .= $this->get_alternatives_terms( $query );
 		$terms = $query->suggested_terms['options'] ?? [];
@@ -188,6 +189,68 @@ class DidYouMean extends Feature {
 				'text'          => $args['s'],
 				'ep_suggestion' => $search_analyzer,
 			);
+		}
+
+		return $formatted_args;
+	}
+
+	/**
+	 * Only suggest phrases found in posts the search itself can return.
+	 *
+	 * Elasticsearch suggesters ignore the query filters, so without this the
+	 * suggestions could come from drafts, private posts, or any other content in
+	 * the index that the search would not return. The collate query runs each
+	 * suggestion against the search filters and drops the ones whose words are not
+	 * all present in at least one of the posts the search could return.
+	 *
+	 * It runs late so the filters added by other features are already in place.
+	 *
+	 * @since 5.3.7
+	 * @param array $formatted_args Formatted Elasticsearch query.
+	 * @return array
+	 */
+	public function add_suggestion_collate( $formatted_args ) {
+		if (
+			empty( $formatted_args['suggest']['ep_suggestion']['phrase'] )
+			|| ! empty( $formatted_args['suggest']['ep_suggestion']['phrase']['collate'] )
+			|| empty( $formatted_args['post_filter'] )
+		) {
+			return $formatted_args;
+		}
+
+		// Elasticsearch versions older than 5.6 call the template `inline` instead of `source`.
+		$es_version   = (string) Elasticsearch::factory()->get_elasticsearch_version();
+		$template_key = ( $es_version && version_compare( $es_version, '5.6', '<' ) ) ? 'inline' : 'source';
+
+		// Match only `post_content`, the field the suggester builds phrases from (`post_content.shingle`).
+		// Matching other fields would keep phrases from hidden posts when a returnable post has the same words elsewhere.
+		$collate = [
+			'query'  => [
+				$template_key => '{"bool":{"must":{"match":{"post_content":{"query":"{{suggestion}}","operator":"and"}}},"filter":{{#toJson}}filter{{/toJson}}}}',
+			],
+			'params' => [
+				'filter' => $formatted_args['post_filter'],
+			],
+			'prune'  => false,
+		];
+
+		/**
+		 * Filter the collate query that limits Did You Mean suggestions to content the search can return.
+		 *
+		 * The collate query runs as an inline Mustache template. Clusters that do not allow
+		 * inline scripts reject the whole search request, so those sites can return an empty
+		 * value here to remove the collate.
+		 *
+		 * @since 5.3.7
+		 * @hook ep_search_suggestion_collate
+		 * @param {array} $collate        Collate settings of the phrase suggester
+		 * @param {array} $formatted_args Formatted Elasticsearch query
+		 * @return {array} New collate settings. An empty value removes the collate.
+		 */
+		$collate = apply_filters( 'ep_search_suggestion_collate', $collate, $formatted_args );
+
+		if ( ! empty( $collate ) ) {
+			$formatted_args['suggest']['ep_suggestion']['phrase']['collate'] = $collate;
 		}
 
 		return $formatted_args;
@@ -251,7 +314,11 @@ class DidYouMean extends Feature {
 		$html .= esc_html__( 'Other suggestions:', 'elasticpress' );
 		$html .= '<ul class="ep-suggestions-list">';
 		foreach ( $options as $option ) {
-			$html .= sprintf( '<li><a href="%s">%s</a></li>', get_search_link( $option['text'] ), $option['text'] );
+			$text = wp_strip_all_tags( $option['text'] );
+			if ( '' === $text ) {
+				continue;
+			}
+			$html .= sprintf( '<li><a href="%s">%s</a></li>', esc_url( get_search_link( $text ) ), esc_html( $text ) );
 		}
 		$html .= '</ul>';
 		$html .= '</div>';
@@ -267,7 +334,8 @@ class DidYouMean extends Feature {
 	 */
 	public function get_suggested_term( $query ) {
 		$options = $query->suggested_terms['options'] ?? [];
-		return ! empty( $options ) ? $options[0]['text'] : false;
+		$term    = ! empty( $options ) ? wp_strip_all_tags( $options[0]['text'] ) : '';
+		return '' !== $term ? $term : false;
 	}
 
 	/**

@@ -17,6 +17,17 @@ use ElasticPress\Utils;
  */
 class TestSettings extends BaseTestCase {
 	/**
+	 * Setup each test.
+	 *
+	 * @since 5.3.7
+	 */
+	public function set_up() {
+		parent::set_up();
+
+		$this->log_in_as_admin();
+	}
+
+	/**
 	 * Test the `setup` method
 	 *
 	 * @group screen
@@ -274,5 +285,31 @@ class TestSettings extends BaseTestCase {
 		} finally {
 			putenv( false === $previous_epio_environment ? 'IS_EPIO_ENVIRONMENT' : "IS_EPIO_ENVIRONMENT={$previous_epio_environment}" ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.runtime_configuration_putenv
 		}
+	}
+
+	/**
+	 * Test that the `action_admin_init` method does not save anything for users without the capability
+	 *
+	 * @group screen
+	 * @group settings-screen
+	 * @since 5.3.7
+	 */
+	public function test_action_admin_init_requires_capability() {
+		global $_POST;
+
+		wp_set_current_user( $this->factory->user->create( [ 'role' => 'editor' ] ) );
+
+		// A reachable host, so the handler does not revert the settings on its own.
+		$_POST = [
+			'ep_settings_nonce' => wp_create_nonce( 'elasticpress_settings' ),
+			'ep_language'       => 'test_lang',
+			'ep_host'           => Utils\get_host(),
+			'ep_bulk_setting'   => 4,
+		];
+
+		( new Settings() )->action_admin_init();
+
+		$this->assertSame( 'site-default', Utils\get_language() );
+		$this->assertSame( 350, Utils\get_option( 'ep_bulk_setting', 350 ) );
 	}
 }

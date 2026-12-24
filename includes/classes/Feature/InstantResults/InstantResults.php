@@ -229,7 +229,7 @@ class InstantResults extends Feature {
 			'epInstantResults',
 			array(
 				'apiEndpoint'         => $api_endpoint,
-				'apiHost'             => ( 0 !== strpos( $api_endpoint, 'http' ) ) ? esc_url_raw( $this->host ) : '',
+				'apiHost'             => ( 0 !== strpos( $api_endpoint, 'http' ) ) ? esc_url_raw( Utils\redact_url_credentials( $this->host, true ) ) : '',
 				'argsSchema'          => $this->get_args_schema(),
 				'currencyCode'        => $this->is_woocommerce ? get_woocommerce_currency() : false,
 				'excludedPostTypes'   => $this->get_excluded_post_types(),
@@ -316,13 +316,12 @@ class InstantResults extends Feature {
 
 		$query = new \WP_Query(
 			array(
-				'ep_integrate'             => true,
-				'ep_search_template'       => true,
-				'post_status'              => array_values( $post_statuses ),
-				'post_type'                => $post_types,
-				's'                        => '{{ep_placeholder}}',
-				'ep_intercept_request'     => true,
-				'ep_skip_search_exclusion' => true,
+				'ep_integrate'         => true,
+				'ep_search_template'   => true,
+				'post_status'          => array_values( $post_statuses ),
+				'post_type'            => $post_types,
+				's'                    => '{{ep_placeholder}}',
+				'ep_intercept_request' => true,
 			)
 		);
 
@@ -1020,7 +1019,9 @@ class InstantResults extends Feature {
 	 * @since 5.3.3
 	 */
 	public function on_sync_complete( array $args ): void {
-		$network_wide = isset( $args['network_wide'] ) && ! is_null( $args['network_wide'] );
+		$network_wide = defined( 'EP_IS_NETWORK' ) && EP_IS_NETWORK
+			&& isset( $args['network_wide'] ) && ! is_null( $args['network_wide'] );
+
 		$this->epio_save_site_search_template( $network_wide );
 	}
 

@@ -40,6 +40,27 @@ test.describe('WooCommerce Feature', { tag: '@group2' }, () => {
 		return wcVersion.toString().trim() === '6.4.0';
 	};
 
+	/**
+	 * The sample orders belong to customer IDs of users that are not in the
+	 * database, so a new account can get one of those IDs and inherit their
+	 * orders. Detach them, so the account only has the orders the test places,
+	 * and refresh the index, so the My Account page no longer finds them.
+	 *
+	 * @param {string} username The login of the new account.
+	 */
+	const detachInheritedOrders = async (username: string) => {
+		await wpCliEval(`
+			$user = get_user_by( 'login', '${username}' );
+			if ( $user ) {
+				foreach ( wc_get_orders( [ 'customer_id' => $user->ID, 'limit' => -1 ] ) as $order ) {
+					$order->set_customer_id( 0 );
+					$order->save();
+				}
+			}
+		`);
+		await refreshIndex('post');
+	};
+
 	const checkMainEsQuery = async (loggedInPage: Page) => {
 		await expect(
 			loggedInPage.locator('.ep-query-debug').filter({
@@ -224,6 +245,7 @@ test.describe('WooCommerce Feature', { tag: '@group2' }, () => {
 				email: userData.email,
 				login: true,
 			});
+			await detachInheritedOrders(userData.username);
 
 			// Add product to cart
 			await loggedInPage.goto('product/fantastic-silk-knife');
@@ -301,6 +323,7 @@ test.describe('WooCommerce Feature', { tag: '@group2' }, () => {
 				email: 'buyer@example.com',
 				login: true,
 			});
+			await detachInheritedOrders('buyer');
 
 			// Ensure no order is shown for different user
 			await loggedInPage.goto('my-account/orders');

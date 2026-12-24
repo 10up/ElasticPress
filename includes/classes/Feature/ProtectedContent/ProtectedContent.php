@@ -21,6 +21,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Protected content feature
  */
 class ProtectedContent extends Feature {
+	/**
+	 * Value indexed in `post_password` for password-protected posts.
+	 *
+	 * @since 5.3.7
+	 */
+	const POST_PASSWORD_PLACEHOLDER = '1';
+
 
 	/**
 	 * Initialize feature setting its config
@@ -67,6 +74,8 @@ class ProtectedContent extends Feature {
 		add_filter( 'ep_post_sync_args', [ $this, 'include_post_password' ], 10, 2 );
 		add_filter( 'ep_post_sync_args', [ $this, 'remove_fields_from_password_protected' ], 11, 2 );
 		add_filter( 'ep_search_post_return_args', [ $this, 'return_post_password' ] );
+		// Must run after QueryIntegration::get_es_posts() (priority 10), which replaces the database query with the Elasticsearch results.
+		add_filter( 'posts_pre_query', [ $this, 'restore_post_passwords' ], 11 );
 		add_filter( 'ep_skip_autosave_sync', '__return_false' );
 		add_filter( 'ep_pre_kill_sync_for_password_protected', [ $this, 'sync_password_protected' ], 10, 2 );
 
@@ -216,6 +225,8 @@ class ProtectedContent extends Feature {
 	/**
 	 * Include post password when indexing.
 	 *
+	 * Since 5.3.7, a placeholder is indexed instead of the password.
+	 *
 	 * @since 4.0.0
 	 *
 	 * @param array $post_args Post arguments
@@ -225,8 +236,11 @@ class ProtectedContent extends Feature {
 	public function include_post_password( $post_args, $post_id ) {
 		$post = get_post( $post_id );
 
-		// Assign null value so we can use the EXISTS filter.
-		$post_args['post_password'] = ! empty( $post->post_password ) ? $post->post_password : null;
+		/*
+		 * Only index whether the post has a password, as the index can be read by visitors (Autosuggest, for example.)
+		 * Assign null value so we can use the EXISTS filter.
+		 */
+		$post_args['post_password'] = ! empty( $post->post_password ) ? self::POST_PASSWORD_PLACEHOLDER : null;
 
 		return $post_args;
 	}
@@ -312,6 +326,64 @@ class ProtectedContent extends Feature {
 		}
 
 		return $formatted_args;
+	}
+
+	/**
+	 * Replace the indexed password placeholder with the real password in posts returned by Elasticsearch.
+	 *
+	 * WordPress needs the real password, to check the password cookie and to fill the Quick Edit form,
+	 * for example. Only password-protected posts are read from the database.
+	 *
+	 * Hooked to `posts_pre_query` at priority 11, so it runs after QueryIntegration::get_es_posts()
+	 * (priority 10) has set the Elasticsearch results. Running earlier, it would only see `null`.
+	 *
+	 * @since 5.3.7
+	 * @param array|null $posts Posts returned by Elasticsearch, or null.
+	 * @return array|null
+	 */
+	public function restore_post_passwords( $posts ) {
+		global $wpdb;
+
+		if ( ! is_array( $posts ) ) {
+			return $posts;
+		}
+
+		$current_site_id = get_current_blog_id();
+
+		$post_ids = [];
+		foreach ( $posts as $post ) {
+			if (
+				is_object( $post )
+				&& ! empty( $post->elasticsearch )
+				&& isset( $post->post_password )
+				&& self::POST_PASSWORD_PLACEHOLDER === $post->post_password
+				&& (int) ( $post->site_id ?? $current_site_id ) === $current_site_id
+			) {
+				$post_ids[] = (int) $post->ID;
+			}
+		}
+
+		if ( empty( $post_ids ) ) {
+			return $posts;
+		}
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$passwords = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT ID, post_password FROM {$wpdb->posts} WHERE ID IN (" . implode( ',', array_fill( 0, count( $post_ids ), '%d' ) ) . ')',
+				$post_ids
+			),
+			OBJECT_K
+		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+		foreach ( $posts as $post ) {
+			if ( is_object( $post ) && in_array( (int) $post->ID, $post_ids, true ) && isset( $passwords[ $post->ID ] ) ) {
+				$post->post_password = $passwords[ $post->ID ]->post_password;
+			}
+		}
+
+		return $posts;
 	}
 
 	/**

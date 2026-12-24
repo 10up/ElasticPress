@@ -384,32 +384,50 @@ export async function setPostPassword(
 		}
 	} else {
 		const statusDropdown = page.locator('.components-dropdown.editor-post-status');
+		// WP 7.2 replaced the status dropdown with an "Edit Status" field.
+		const editStatusButton = page.getByRole('button', { name: 'Edit Status' });
 		if ((await statusDropdown.count()) > 0) {
 			await statusDropdown.click({ force: true });
+		} else if ((await editStatusButton.count()) > 0) {
+			await editStatusButton.click();
 		} else {
 			await page.getByRole('button', { name: /Change status/ }).click({ force: true });
 		}
 
-		const passwordCheckbox = page.locator(
+		const legacyPasswordCheckbox = page.locator(
 			'.editor-change-status__password-fieldset input[type="checkbox"]',
 		);
-		const passwordCheckboxIsChecked = await passwordCheckbox.isChecked();
+		const passwordCheckbox = legacyPasswordCheckbox.or(
+			page.getByRole('checkbox', { name: 'Password protected', exact: true }),
+		);
+		await passwordCheckbox.first().waitFor({ state: 'attached' });
+		const isLegacy = (await legacyPasswordCheckbox.count()) > 0;
+		const checkbox = isLegacy ? legacyPasswordCheckbox : passwordCheckbox.first();
+
+		const passwordCheckboxIsChecked = await checkbox.isChecked();
 		if (
 			(passwordCheckboxIsChecked && password === '') ||
 			(!passwordCheckboxIsChecked && password !== '')
 		) {
 			// WP 7 hides the input; clicking it with force does not toggle React state.
-			const checkboxId = await passwordCheckbox.getAttribute('id');
-			if (checkboxId) {
-				await page.locator(`label[for="${checkboxId}"]`).click();
+			const checkboxId = await checkbox.getAttribute('id');
+			const checkboxLabel = checkboxId ? page.locator(`label[for="${checkboxId}"]`) : null;
+			if (checkboxLabel && (await checkboxLabel.count()) > 0) {
+				await checkboxLabel.click();
+			} else if (isLegacy) {
+				await checkbox.evaluate((el: HTMLInputElement) => el.click());
 			} else {
-				await passwordCheckbox.evaluate((el: HTMLInputElement) => el.click());
+				await checkbox.click();
 			}
-			await expect(passwordCheckbox).toBeChecked({ checked: password !== '' });
+			await expect(checkbox).toBeChecked({ checked: password !== '' });
 		}
 
 		if (password !== '') {
-			await page.locator('.editor-change-status__password-input input').fill(password);
+			await page
+				.locator('.editor-change-status__password-input input')
+				.or(page.getByRole('textbox', { name: 'Password', exact: true }))
+				.first()
+				.fill(password);
 		}
 	}
 
@@ -479,7 +497,8 @@ export async function publishPost(
 			.first()
 			.fill(newPostData.title);
 		await editorFrame
-			.locator('.block-editor-default-block-appender__content')
+			.locator('[aria-label="Add default block"]')
+			.first()
 			.pressSequentially(newPostData.content);
 	}
 
@@ -767,7 +786,8 @@ export async function createAutosavePost(
 		.first()
 		.fill(newPostData.title);
 	await editorFrame
-		.locator('.block-editor-default-block-appender__content')
+		.locator('[aria-label="Add default block"]')
+		.first()
 		.pressSequentially(newPostData.content);
 
 	// Wait for autosave to complete

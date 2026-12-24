@@ -37,6 +37,11 @@ test.describe('Post Search Feature - Weighting Functionality', { tag: '@group1' 
 		updateWeighting();
 	});
 
+	// The last test turns on auto meta mode. Leaving it on hides the Metadata panel for other specs.
+	test.afterAll(async () => {
+		await wpCli('wp plugin deactivate auto-meta-mode');
+	});
+
 	test("Can't find a post by title if title is not marked as searchable", async ({
 		loggedInPage,
 	}) => {
