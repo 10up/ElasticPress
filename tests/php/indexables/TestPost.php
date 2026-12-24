@@ -4555,6 +4555,24 @@ class TestPost extends BaseTestCase {
 		$this->assertTrue( $query->elasticsearch_success );
 		$this->assertEquals( 1, $query->post_count );
 		$this->assertEquals( 1, $query->found_posts );
+
+		$args = array(
+			's'          => 'findme',
+			'meta_query' => array(
+				array(
+					'key'     => 'test_key',
+					'value'   => '16.50',
+					'compare' => '=',
+					'type'    => 'DECIMAL(10,2)',
+				),
+			),
+		);
+
+		$query = new \WP_Query( $args );
+
+		$this->assertTrue( $query->elasticsearch_success );
+		$this->assertEquals( 1, $query->post_count );
+		$this->assertEquals( 1, $query->found_posts );
 	}
 
 	/**
@@ -7447,6 +7465,17 @@ class TestPost extends BaseTestCase {
 	}
 
 	/**
+	 * Data provider for a meta type with a precision
+	 *
+	 * @return array
+	 */
+	public function parse_orderby_meta_precision_data_provider() {
+		return [
+			[ 'DECIMAL(10,2)', 'double' ],
+		];
+	}
+
+	/**
 	 * Test the parse_orderby_meta_fields() method when dealing with `'meta_value*'` and `'meta_key'` parameters
 	 *
 	 * @param string $meta_value_type Meta value type (as in WP)
@@ -7543,6 +7572,7 @@ class TestPost extends BaseTestCase {
 	 * @param string $es_type         Meta value type in Elasticsearch
 	 * @since 4.6.0
 	 * @dataProvider parse_orderby_meta_data_provider
+	 * @dataProvider parse_orderby_meta_precision_data_provider
 	 * @group post
 	 */
 	public function test_parse_orderby_meta_query_types( $meta_value_type, $es_type ) {
