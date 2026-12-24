@@ -191,6 +191,33 @@ class TestCommentMultisite extends BaseTestCase {
 	}
 
 	/**
+	 * Test Comment Query returns no comments when `site__not_in` excludes every indexable site.
+	 *
+	 * @since 5.3.8
+	 * @group comment
+	 */
+	public function test_comment_query_site__not_in_all_sites() {
+		$sites = ElasticPress\Utils\get_sites();
+
+		if ( ! is_multisite() ) {
+			$this->assertEmpty( $sites );
+			return;
+		}
+
+		$this->ep_factory->comment->create( [ 'comment_post_ID' => $this->ep_factory->post->create() ] );
+		ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		$query = new \WP_Comment_Query(
+			[
+				'ep_integrate' => true,
+				'site__not_in' => wp_list_pluck( $sites, 'blog_id' ),
+			]
+		);
+
+		$this->assertEmpty( $query->get_comments() );
+	}
+
+	/**
 	 * Test Comment Query search returns result from all sites.
 	 *
 	 * @since 4.4.0
