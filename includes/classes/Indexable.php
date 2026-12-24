@@ -925,7 +925,10 @@ abstract class Indexable {
 				$compare = '=';
 				if ( ! empty( $single_meta_query['compare'] ) ) {
 					$compare = strtolower( $single_meta_query['compare'] );
-				} elseif ( ! isset( $single_meta_query['value'] ) ) {
+				}
+
+				// Like WordPress, a clause without a value only checks the key.
+				if ( ! isset( $single_meta_query['value'] ) && 'not exists' !== $compare ) {
 					$compare = 'exists';
 				}
 
