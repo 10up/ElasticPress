@@ -60,11 +60,11 @@ class TestElasticPressIo extends BaseTestCase {
 		putenv( 'IS_EPIO_ENVIRONMENT=1' ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.runtime_configuration_putenv
 
 		$expected_status = [
-			'messages'         => [
+			'messages'          => [
 				'System operational',
 				'Maintenance complete',
 			],
-			'avaiableServices' => [
+			'availableServices' => [
 				'synonyms'     => true,
 				'autosuggest'  => true,
 				'disabled_svc' => false,
@@ -83,7 +83,7 @@ class TestElasticPressIo extends BaseTestCase {
 		$this->assertSame( $expected_status['messages'], $messages );
 
 		$services = $epio->get_endpoint_available_services();
-		$this->assertSame( $expected_status['avaiableServices'], $services );
+		$this->assertSame( $expected_status['availableServices'], $services );
 
 		$this->assertTrue( $epio->is_service_available( 'synonyms' ) );
 		$this->assertTrue( $epio->is_service_available( 'autosuggest' ) );
