@@ -136,7 +136,9 @@ class QueryIntegration {
 			$scope = apply_filters( 'ep_term_search_scope', $scope );
 
 			if ( ! defined( 'EP_IS_NETWORK' ) || ! EP_IS_NETWORK ) {
-				$scope = 'current';
+				$scope        = 'current';
+				$site__in     = [];
+				$site__not_in = [];
 			}
 
 			$index = null;
