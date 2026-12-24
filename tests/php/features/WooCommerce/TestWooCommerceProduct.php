@@ -1676,4 +1676,27 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 		$this->assertEquals( 1, $query->post_count );
 		$this->assertEquals( $product_ids['shirts'], $query->posts[0]->ID );
 	}
+
+	/**
+	 * Test that sorting products only syncs indexable products.
+	 *
+	 * @group woocommerce
+	 * @group woocommerce-products
+	 *
+	 * @since 5.3.8
+	 */
+	public function test_sort_only_syncs_indexable_products() {
+		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
+		ElasticPress\Features::factory()->setup_features();
+
+		$published = $this->ep_factory->product->create();
+		$draft     = $this->ep_factory->product->create( [ 'status' => 'draft' ] );
+
+		$sync_manager = ElasticPress\Indexables::factory()->get( 'post' )->sync_manager;
+		$sync_manager->reset_sync_queue();
+
+		do_action( 'woocommerce_after_product_ordering', $published, array_flip( [ $published, $draft ] ) );
+
+		$this->assertSame( [ $published ], array_keys( $sync_manager->get_sync_queue() ) );
+	}
 }

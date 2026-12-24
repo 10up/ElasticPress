@@ -625,7 +625,10 @@ class Products {
 
 		$sync_manager = Indexables::factory()->get( 'post' )->sync_manager;
 		foreach ( $menu_orders as $post_id => $order ) {
-			$sync_manager->add_to_queue( $post_id );
+			// WooCommerce passes every product, whatever its status.
+			if ( $sync_manager->is_post_indexable( $post_id ) ) {
+				$sync_manager->add_to_queue( $post_id );
+			}
 		}
 	}
 
