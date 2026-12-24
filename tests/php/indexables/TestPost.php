@@ -7537,6 +7537,26 @@ class TestPost extends BaseTestCase {
 	}
 
 	/**
+	 * Test that `'meta_value*'` is ignored when there is no meta key or meta query to sort by, like WordPress does.
+	 *
+	 * @since 5.3.8
+	 * @group post
+	 */
+	public function test_parse_orderby_meta_value_without_meta_key_or_meta_query() {
+		$post = new \ElasticPress\Indexable\Post\Post();
+
+		$args = $post->format_args(
+			[
+				'orderby' => 'meta_value meta_value_num date',
+				'order'   => 'asc',
+			],
+			new \WP_Query()
+		);
+
+		$this->assertSame( [ [ 'post_date' => [ 'order' => 'asc' ] ] ], $args['sort'] );
+	}
+
+	/**
 	 * Test the parse_orderby_meta_fields() method when dealing with named meta queries
 	 *
 	 * @param string $meta_value_type Meta value type (as in WP)
