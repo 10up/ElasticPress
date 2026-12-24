@@ -447,4 +447,31 @@ class TestFacetTypeTaxonomy extends BaseTestCase {
 		// The preview runs a new query in the global `$wp_query`.
 		$this->assertEmpty( $wp_query->get( 'ep_is_facetable' ) );
 	}
+
+	/**
+	 * Test that a block saved without a facet renders the first facetable taxonomy, as it did before 4.7.0
+	 *
+	 * @since 5.3.8
+	 * @group facets
+	 */
+	public function test_block_without_facet_renders_first_facetable_taxonomy() {
+		global $wp_query;
+
+		\ElasticPress\Elasticsearch::factory()->delete_all_indices();
+		\ElasticPress\Indexables::factory()->get( 'post' )->put_mapping();
+
+		$term_id = $this->factory->category->create( [ 'name' => 'Fallback Term' ] );
+		$this->ep_factory->post->create( [ 'post_category' => [ $term_id ] ] );
+		\ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		$wp_query = new \WP_Query(
+			[
+				'ep_integrate'    => true,
+				'ep_is_facetable' => true,
+			]
+		);
+
+		// Categories are the first facetable taxonomy.
+		$this->assertStringContainsString( 'Fallback Term', do_blocks( '<!-- wp:elasticpress/facet /-->' ) );
+	}
 }
