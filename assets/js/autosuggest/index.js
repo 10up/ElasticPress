@@ -11,12 +11,13 @@ import { applyFilters } from '@wordpress/hooks';
 import './back-compat';
 import {
 	findAncestorByClass,
-	escapeDoubleQuotes,
+	escapeHTML,
 	replaceGlobally,
 	debounce,
 	domReady,
 	generateRequestId,
 } from '../utils/helpers';
+import { getTitleText, highlightHTML, sanitizeTitle } from '../utils/title';
 
 const { epas } = window;
 
@@ -311,22 +312,20 @@ function updateAutosuggestBox(options, input) {
 	// eslint-disable-next-line
 	for ( let index = 0; resultsLimit > index; ++index ) {
 		const option = options[index];
-		const text = option._source.post_title;
-		const url = option._source.permalink;
-		const escapedText = escapeDoubleQuotes(text);
 
-		const searchParts = searchText.trim().split(' ');
-		let resultsText = escapedText;
+		// The title comes from the index as it was saved: keep only the allowed HTML.
+		const title = sanitizeTitle(option._source.post_title);
+		const url = escapeHTML(option._source.permalink);
+		const escapedText = escapeHTML(getTitleText(title));
 
-		if (epas.highlightingEnabled) {
-			// uses some regex magic to match upper/lower/capital case
-			const regex = new RegExp(`\\b(${searchParts.join('|')})`, 'gi');
-			resultsText = resultsText.replace(
-				regex,
-				(word) =>
-					`<${epas.highlightingTag} class="${epas.highlightingClass} ep-autosuggest-highlight">${word}</${epas.highlightingTag}>`,
-			);
-		}
+		const resultsText = epas.highlightingEnabled
+			? highlightHTML(
+					title,
+					searchText.split(/\s+/),
+					epas.highlightingTag,
+					`${epas.highlightingClass} ep-autosuggest-highlight`,
+				)
+			: title;
 
 		let itemHTML = `<li class="autosuggest-item" role="option" aria-selected="false" id="autosuggest-option-${index}">
 				<a href="${url}" class="autosuggest-link" data-search="${escapedText}" data-url="${url}"  tabindex="-1">
