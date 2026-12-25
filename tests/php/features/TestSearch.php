@@ -49,7 +49,8 @@ class TestSearch extends BaseTestCase {
 		ElasticPress\Features::factory()->update_feature(
 			'search',
 			array(
-				'keyword_boosts' => '',
+				'decaying_enabled' => '1',
+				'keyword_boosts'   => '',
 			)
 		);
 	}
@@ -425,7 +426,7 @@ class TestSearch extends BaseTestCase {
 	 * @since 5.3.4
 	 * @group search
 	 */
-	public function testKeywordBoostsInjectedWithDecay() {
+	public function test_keyword_boosts_injected_with_decay() {
 		ElasticPress\Features::factory()->activate_feature( 'search' );
 		ElasticPress\Features::factory()->setup_features();
 		ElasticPress\Features::factory()->get_registered_feature( 'search' )->search_setup();
@@ -477,7 +478,7 @@ class TestSearch extends BaseTestCase {
 	 * @since 5.3.4
 	 * @group search
 	 */
-	public function testKeywordBoostsInjectedWithoutDecay() {
+	public function test_keyword_boosts_injected_without_decay() {
 		ElasticPress\Features::factory()->activate_feature( 'search' );
 		ElasticPress\Features::factory()->setup_features();
 		ElasticPress\Features::factory()->get_registered_feature( 'search' )->search_setup();
@@ -522,7 +523,7 @@ class TestSearch extends BaseTestCase {
 	 * @since 5.3.4
 	 * @group search
 	 */
-	public function testKeywordBoostsNotInjectedWhenEmpty() {
+	public function test_keyword_boosts_not_injected_when_empty() {
 		ElasticPress\Features::factory()->activate_feature( 'search' );
 		ElasticPress\Features::factory()->setup_features();
 		ElasticPress\Features::factory()->get_registered_feature( 'search' )->search_setup();
@@ -568,7 +569,7 @@ class TestSearch extends BaseTestCase {
 	 * @since 5.3.4
 	 * @group search
 	 */
-	public function testKeywordBoostsSanitization() {
+	public function test_keyword_boosts_sanitization() {
 		ElasticPress\Features::factory()->activate_feature( 'search' );
 		ElasticPress\Features::factory()->setup_features();
 		$search = ElasticPress\Features::factory()->get_registered_feature( 'search' );
@@ -588,7 +589,7 @@ class TestSearch extends BaseTestCase {
 	 * @since 5.3.4
 	 * @group search
 	 */
-	public function testKeywordBoostsFilter() {
+	public function test_keyword_boosts_filter() {
 		ElasticPress\Features::factory()->activate_feature( 'search' );
 		ElasticPress\Features::factory()->setup_features();
 		ElasticPress\Features::factory()->get_registered_feature( 'search' )->search_setup();
