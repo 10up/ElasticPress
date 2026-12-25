@@ -268,6 +268,11 @@ if ( defined( 'WP_CLI' ) && WP_CLI ) {
 Upgrades::factory();
 
 /**
+ * Setup failed writes journal.
+ */
+FailedWrites::factory();
+
+/**
  * Handle upgrades. Certain version require a re-sync on upgrade.
  * Deprecated in favor of `\ElasticPress\Upgrades::factory()`.
  *
