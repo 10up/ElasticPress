@@ -1209,7 +1209,7 @@ class TestWooCommerceProduct extends WooCommerceBaseTestCase {
 	 * @group woocommerce
 	 * @group woocommerce-products
 	 */
-	public function testProductVariationQueryDoesNotIntegrate() {
+	public function test_product_variation_query_does_not_integrate() {
 		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
 		ElasticPress\Features::factory()->setup_features();
 
