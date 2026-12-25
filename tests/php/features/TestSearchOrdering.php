@@ -794,8 +794,10 @@ class TestSearchOrdering extends BaseTestCase {
 
 	/**
 	 * Test that excluded posts are persisted during save.
+	 *
+	 * @group search-ordering
 	 */
-	public function testSavePostWithExcludedPosts() {
+	public function test_save_post_with_excluded_posts() {
 		$post_id_1  = $this->ep_factory->post->create( [ 'post_content' => 'findme test 1' ] );
 		$post_id_2  = $this->ep_factory->post->create( [ 'post_content' => 'findme test 2' ] );
 		$pointer_id = wp_insert_post(
@@ -827,8 +829,10 @@ class TestSearchOrdering extends BaseTestCase {
 
 	/**
 	 * Test that excluded posts are filtered out of posts_results.
+	 *
+	 * @group search-ordering
 	 */
-	public function testPostsResultsFiltersExcludedPosts() {
+	public function test_posts_results_filters_excluded_posts() {
 		ElasticPress\Features::factory()->activate_feature( 'search' );
 		ElasticPress\Features::factory()->setup_features();
 		ElasticPress\Features::factory()->get_registered_feature( 'search' )->search_setup();
@@ -877,8 +881,10 @@ class TestSearchOrdering extends BaseTestCase {
 
 	/**
 	 * Test that excluded posts are cleared when the search term changes.
+	 *
+	 * @group search-ordering
 	 */
-	public function testExcludedPostsClearedOnSearchTermChange() {
+	public function test_excluded_posts_cleared_on_search_term_change() {
 		$post_id_1  = $this->ep_factory->post->create( [ 'post_content' => 'findme test 1' ] );
 		$post_id_2  = $this->ep_factory->post->create( [ 'post_content' => 'findme test 2' ] );
 		$pointer_id = wp_insert_post(
