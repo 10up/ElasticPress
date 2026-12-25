@@ -21,6 +21,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Protected content feature
  */
 class ProtectedContent extends Feature {
+	/**
+	 * Value indexed in `post_password` for password-protected posts.
+	 *
+	 * @since 5.3.7
+	 */
+	const POST_PASSWORD_PLACEHOLDER = '1';
+
 
 	/**
 	 * Initialize feature setting its config
@@ -51,7 +58,7 @@ class ProtectedContent extends Feature {
 		$this->summary = '<p>' . __( 'Syncs unpublished content — including private, draft, and scheduled posts — improving load times in places like the administrative dashboard where WordPress needs to include protected content in a query.', 'elasticpress' ) . '</p>' .
 		'<p><em>' . __( 'We recommend using a secured Elasticsearch setup, such as ElasticPress.io, to prevent potential exposure of content not intended for the public.', 'elasticpress' ) . '</em></p>';
 
-		$this->docs_url = __( 'https://www.elasticpress.io/documentation/article/configuring-elasticpress-via-the-plugin-dashboard/#protected-content', 'elasticpress' );
+		$this->docs_url = __( 'https://www.elasticpress.io/resources/articles/configuring-elasticpress-via-the-plugin-dashboard/#protected-content', 'elasticpress' );
 	}
 
 	/**
@@ -67,6 +74,8 @@ class ProtectedContent extends Feature {
 		add_filter( 'ep_post_sync_args', [ $this, 'include_post_password' ], 10, 2 );
 		add_filter( 'ep_post_sync_args', [ $this, 'remove_fields_from_password_protected' ], 11, 2 );
 		add_filter( 'ep_search_post_return_args', [ $this, 'return_post_password' ] );
+		// Must run after QueryIntegration::get_es_posts() (priority 10), which replaces the database query with the Elasticsearch results.
+		add_filter( 'posts_pre_query', [ $this, 'restore_post_passwords' ], 11 );
 		add_filter( 'ep_skip_autosave_sync', '__return_false' );
 		add_filter( 'ep_pre_kill_sync_for_password_protected', [ $this, 'sync_password_protected' ], 10, 2 );
 
@@ -216,6 +225,8 @@ class ProtectedContent extends Feature {
 	/**
 	 * Include post password when indexing.
 	 *
+	 * Since 5.3.7, a placeholder is indexed instead of the password.
+	 *
 	 * @since 4.0.0
 	 *
 	 * @param array $post_args Post arguments
@@ -225,8 +236,11 @@ class ProtectedContent extends Feature {
 	public function include_post_password( $post_args, $post_id ) {
 		$post = get_post( $post_id );
 
-		// Assign null value so we can use the EXISTS filter.
-		$post_args['post_password'] = ! empty( $post->post_password ) ? $post->post_password : null;
+		/*
+		 * Only index whether the post has a password, as the index can be read by visitors (Autosuggest, for example.)
+		 * Assign null value so we can use the EXISTS filter.
+		 */
+		$post_args['post_password'] = ! empty( $post->post_password ) ? self::POST_PASSWORD_PLACEHOLDER : null;
 
 		return $post_args;
 	}
@@ -312,6 +326,64 @@ class ProtectedContent extends Feature {
 		}
 
 		return $formatted_args;
+	}
+
+	/**
+	 * Replace the indexed password placeholder with the real password in posts returned by Elasticsearch.
+	 *
+	 * WordPress needs the real password, to check the password cookie and to fill the Quick Edit form,
+	 * for example. Only password-protected posts are read from the database.
+	 *
+	 * Hooked to `posts_pre_query` at priority 11, so it runs after QueryIntegration::get_es_posts()
+	 * (priority 10) has set the Elasticsearch results. Running earlier, it would only see `null`.
+	 *
+	 * @since 5.3.7
+	 * @param array|null $posts Posts returned by Elasticsearch, or null.
+	 * @return array|null
+	 */
+	public function restore_post_passwords( $posts ) {
+		global $wpdb;
+
+		if ( ! is_array( $posts ) ) {
+			return $posts;
+		}
+
+		$current_site_id = get_current_blog_id();
+
+		$post_ids = [];
+		foreach ( $posts as $post ) {
+			if (
+				is_object( $post )
+				&& ! empty( $post->elasticsearch )
+				&& isset( $post->post_password )
+				&& self::POST_PASSWORD_PLACEHOLDER === $post->post_password
+				&& (int) ( $post->site_id ?? $current_site_id ) === $current_site_id
+			) {
+				$post_ids[] = (int) $post->ID;
+			}
+		}
+
+		if ( empty( $post_ids ) ) {
+			return $posts;
+		}
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$passwords = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT ID, post_password FROM {$wpdb->posts} WHERE ID IN (" . implode( ',', array_fill( 0, count( $post_ids ), '%d' ) ) . ')',
+				$post_ids
+			),
+			OBJECT_K
+		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+		foreach ( $posts as $post ) {
+			if ( is_object( $post ) && in_array( (int) $post->ID, $post_ids, true ) && isset( $passwords[ $post->ID ] ) ) {
+				$post->post_password = $passwords[ $post->ID ]->post_password;
+			}
+		}
+
+		return $posts;
 	}
 
 	/**
@@ -456,7 +528,13 @@ class ProtectedContent extends Feature {
 	}
 
 	/**
-	 * Filter private posts for current user
+	 * Filter private posts for current user.
+	 *
+	 * Private statuses (including custom ones from `get_post_stati( [ 'private' => true ] )`)
+	 * are never added to the all-authors clause. Users without `read_private_posts` can
+	 * still match their own private posts via the author-restricted clause below. Merging
+	 * a requested private status into the all-authors list would otherwise expose other
+	 * authors' private posts.
 	 *
 	 * @param array $formatted_args Formatted Elasticsearch query
 	 * @param array $args Query variables
@@ -468,6 +546,7 @@ class ProtectedContent extends Feature {
 		$post_statuses    = is_string( $post_statuses ) ? explode( ',', $post_statuses ) : $post_statuses;
 		$post_types       = ! empty( $args['post_type'] ) ? (array) $args['post_type'] : [];
 		$valid_post_types = array_filter( $post_types, 'post_type_exists' );
+		$private_statuses = get_post_stati( [ 'private' => true ] );
 
 		$base_statuses = array_merge(
 			get_post_stati( [ 'public' => true ] ),
@@ -479,7 +558,8 @@ class ProtectedContent extends Feature {
 			),
 			$post_statuses
 		);
-		$base_statuses = array_unique( $base_statuses );
+		// Requested private statuses belong only in the capability or author clauses.
+		$base_statuses = array_unique( array_diff( $base_statuses, $private_statuses ) );
 
 		$post_types_with_capability    = [];
 		$post_types_without_capability = [];
@@ -503,8 +583,7 @@ class ProtectedContent extends Feature {
 		$should_clauses = [];
 
 		if ( ! empty( $post_types_with_capability ) ) {
-			$all_statuses = array_merge( $base_statuses, get_post_stati( [ 'private' => true ] ) );
-			$all_statuses = array_unique( $all_statuses );
+			$all_statuses = array_unique( array_merge( $base_statuses, $private_statuses ) );
 
 			$should_clauses[] = [
 				'bool' => [
@@ -526,15 +605,17 @@ class ProtectedContent extends Feature {
 				],
 			];
 
-			$should_clauses[] = [
-				'bool' => [
-					'must' => [
-						[ 'terms' => [ 'post_type.raw' => array_values( $post_types_without_capability ) ] ],
-						[ 'term' => [ 'post_status' => 'private' ] ],
-						[ 'term' => [ 'post_author.id' => get_current_user_id() ] ],
+			if ( ! empty( $private_statuses ) ) {
+				$should_clauses[] = [
+					'bool' => [
+						'must' => [
+							[ 'terms' => [ 'post_type.raw' => array_values( $post_types_without_capability ) ] ],
+							[ 'terms' => [ 'post_status' => array_values( $private_statuses ) ] ],
+							[ 'term' => [ 'post_author.id' => get_current_user_id() ] ],
+						],
 					],
-				],
-			];
+				];
+			}
 		}
 
 		if ( ! empty( $should_clauses ) ) {

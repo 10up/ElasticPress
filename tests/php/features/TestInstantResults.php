@@ -92,7 +92,7 @@ class TestInstantResults extends BaseTestCase {
 		// Check if Instant Results is not available.
 		$status = \ElasticPress\Features::factory()->get_registered_feature( 'instant-results' )->requirements_status();
 		$this->assertSame( 2, $status->get_code() );
-		$this->assertSame( "To use this feature you need to be an <a href='https://elasticpress.io'>ElasticPress.io</a> customer or implement a <a href='https://github.com/10up/elasticpress-proxy'>custom proxy</a>.", $status->get_message()[0] );
+		$this->assertSame( 'To use this feature you need to be an <a href="https://elasticpress.io">ElasticPress.io</a> customer or implement a <a href="https://github.com/10up/elasticpress-proxy">custom proxy</a>.', $status->get_message()[0] );
 	}
 
 	/**
@@ -165,6 +165,25 @@ class TestInstantResults extends BaseTestCase {
 	}
 
 	/**
+	 * Test that a dashboard sync on a single site saves the search template.
+	 *
+	 * @group instant-results
+	 * @group skip-on-multi-site
+	 * @since 5.3.6
+	 */
+	public function test_on_sync_complete_saves_template_on_single_site() {
+		$feature = \ElasticPress\Features::factory()->get_registered_feature( 'instant-results' );
+
+		// Dashboard sync
+		$feature->on_sync_complete( [ 'network_wide' => 0 ] );
+		$this->assertSame( 1, did_action( 'ep_instant_results_template_saved' ) );
+
+		// WP-CLI sync
+		$feature->on_sync_complete( [ 'network_wide' => null ] );
+		$this->assertSame( 2, did_action( 'ep_instant_results_template_saved' ) );
+	}
+
+	/**
 	 * Test the epio_delete_search_template method.
 	 *
 	 * @group instant-results
@@ -222,6 +241,51 @@ class TestInstantResults extends BaseTestCase {
 	}
 
 	/**
+	 * Test that excluded post types are removed from the search template.
+	 *
+	 * @group instant-results
+	 * @since 5.3.4
+	 */
+	public function test_search_template_excludes_post_types() {
+		$feature = \ElasticPress\Features::factory()->get_registered_feature( 'instant-results' );
+
+		$baseline = $feature->get_search_template();
+		$this->assertStringContainsString( '"page"', $baseline );
+
+		$post_types_filter = function () {
+			return [ 'page' ];
+		};
+		add_filter( 'ep_instant_results_excluded_post_types', $post_types_filter );
+
+		$template = $feature->get_search_template();
+
+		remove_filter( 'ep_instant_results_excluded_post_types', $post_types_filter );
+
+		$this->assertStringNotContainsString( '"page"', $template );
+	}
+
+	/**
+	 * Test the get_excluded_term_ids method.
+	 *
+	 * @group instant-results
+	 * @since 5.3.4
+	 */
+	public function test_get_excluded_term_ids() {
+		$feature = \ElasticPress\Features::factory()->get_registered_feature( 'instant-results' );
+
+		$term_ids_filter = function () {
+			return [ 1, 42 ];
+		};
+		add_filter( 'ep_instant_results_excluded_term_ids', $term_ids_filter );
+
+		$excluded = $feature->get_excluded_term_ids();
+
+		remove_filter( 'ep_instant_results_excluded_term_ids', $term_ids_filter );
+
+		$this->assertSame( [ 1, 42 ], $excluded );
+	}
+
+	/**
 	 * Ensure invalid taxonomy values returned from ep_facet_include_taxonomies
 	 * are skipped and logged via _doing_it_wrong().
 	 *
@@ -266,7 +330,7 @@ class TestInstantResults extends BaseTestCase {
 			$calls[0]['function']
 		);
 
-		$message = html_entity_decode( $calls[0]['message'] );
+		$message = html_entity_decode( $calls[0]['message'], ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 );
 
 		$this->assertStringContainsString( 'not-a-real-taxonomy', $message );
 		$this->assertStringContainsString( 'Invalid taxonomy', $message );
@@ -275,5 +339,53 @@ class TestInstantResults extends BaseTestCase {
 		remove_filter( 'doing_it_wrong_trigger_error', '__return_false' );
 		remove_action( 'doing_it_wrong_run', $listener, 10 );
 		remove_filter( 'ep_facet_include_taxonomies', $taxonomy_filter, 1 );
+	}
+
+	/**
+	 * Test that the API host sent to the browser does not have credentials.
+	 *
+	 * @group instant-results
+	 * @since 5.3.7
+	 */
+	public function test_enqueue_frontend_assets_removes_host_credentials() {
+		$set_host = function () {
+			return 'https://user:secret@example.com:9200';
+		};
+		add_filter( 'ep_host', $set_host );
+
+		$feature = new \ElasticPress\Feature\InstantResults\InstantResults();
+		$feature->enqueue_frontend_assets();
+
+		remove_filter( 'ep_host', $set_host );
+
+		$data = wp_scripts()->get_data( 'elasticpress-instant-results', 'data' );
+
+		$this->assertStringContainsString( '"apiHost":"https://example.com:9200/"', $data );
+		$this->assertStringNotContainsString( 'secret', $data );
+	}
+
+	/**
+	 * Test that the search template applies the "Exclude from search results" setting, even when generated in the admin.
+	 *
+	 * The template is generated after syncs and when weighting is saved, usually in the admin,
+	 * but it is used for searches on the front end.
+	 *
+	 * @group instant-results
+	 * @since 5.3.7
+	 */
+	public function test_search_template_applies_search_exclusion() {
+		\ElasticPress\Features::factory()->activate_feature( 'search' );
+		\ElasticPress\Features::factory()->setup_features();
+
+		$feature = \ElasticPress\Features::factory()->get_registered_feature( 'instant-results' );
+
+		$this->assertStringContainsString( 'meta.ep_exclude_from_search.raw', $feature->get_search_template() );
+
+		set_current_screen( 'edit-post' );
+		$this->assertTrue( is_admin() );
+
+		$this->assertStringContainsString( 'meta.ep_exclude_from_search.raw', $feature->get_search_template() );
+
+		set_current_screen( 'front' );
 	}
 }

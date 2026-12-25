@@ -52,7 +52,7 @@ class ElasticPress extends Report {
 
 		$fields['host'] = [
 			'label' => $is_epio ? __( 'ElasticPress.io Host URL', 'elasticpress' ) : __( 'Elasticsearch Host URL', 'elasticpress' ),
-			'value' => Utils\get_host(),
+			'value' => Utils\redact_url_credentials( Utils\get_host() ),
 		];
 
 		$fields['index_prefix'] = [

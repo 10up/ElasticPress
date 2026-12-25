@@ -45,6 +45,7 @@ function setup() {
 	add_filter( 'ep_analyzer_language', __NAMESPACE__ . '\use_language_in_setting', 10, 2 );
 	add_filter( 'wp_kses_allowed_html', __NAMESPACE__ . '\filter_allowed_html', 10, 2 );
 	add_action( 'enqueue_block_editor_assets', __NAMESPACE__ . '\block_assets' );
+	add_action( 'init', __NAMESPACE__ . '\register_react_jsx_runtime', 1 );
 
 	if ( version_compare( get_bloginfo( 'version' ), '5.8', '>=' ) ) {
 		add_action( 'block_categories_all', __NAMESPACE__ . '\block_categories' );
@@ -67,6 +68,27 @@ function setup() {
 		add_action( 'manage_sites_custom_column', __NAMESPACE__ . '\add_blogs_column', 10, 2 );
 		add_action( 'wp_ajax_ep_site_admin', __NAMESPACE__ . '\action_wp_ajax_ep_site_admin' );
 	}
+}
+
+/**
+ * Register the `react-jsx-runtime` script handle on WordPress versions that
+ * do not ship it. WordPress added it in 6.6; 10up-toolkit emits it as a
+ * dependency of the React admin and Instant Results bundles, and without the
+ * handle those scripts never print on WordPress 6.2.
+ *
+ * @since 5.3.4
+ * @return void
+ */
+function register_react_jsx_runtime() {
+	if ( wp_script_is( 'react-jsx-runtime', 'registered' ) ) {
+		return;
+	}
+
+	wp_register_script( 'react-jsx-runtime', false, [ 'react' ], '18', true );
+	wp_add_inline_script(
+		'react-jsx-runtime',
+		'window.ReactJSXRuntime=window.ReactJSXRuntime||{Fragment:window.React.Fragment,jsx:function(type,config,maybeKey){var props=Object.assign({},config);if(maybeKey!==undefined){props.key=maybeKey;}return window.React.createElement(type,props);},jsxs:function(type,config,maybeKey){var props=Object.assign({},config);if(maybeKey!==undefined){props.key=maybeKey;}return window.React.createElement(type,props);}};'
+	);
 }
 
 /**
@@ -188,6 +210,10 @@ function maybe_skip_install() {
 	}
 
 	if ( empty( $_GET['ep-skip-install'] ) || empty( $_GET['nonce'] ) || ! wp_verify_nonce( sanitize_key( $_GET['nonce'] ), 'ep-skip-install' ) || ! in_array( Screen::factory()->get_current_screen(), [ 'install' ], true ) ) {
+		return;
+	}
+
+	if ( ! current_user_can( Utils\get_admin_capability() ) ) {
 		return;
 	}
 
@@ -355,7 +381,8 @@ function action_wp_ajax_ep_notice_dismiss() {
 		exit;
 	}
 
-	if ( ! current_user_can( Utils\get_capability() ) ) {
+	// Dismissals are saved network-wide when ElasticPress is network activated.
+	if ( ! current_user_can( Utils\get_admin_capability() ) ) {
 		wp_send_json_error();
 		exit;
 	}
@@ -395,13 +422,27 @@ function action_wp_ajax_ep_cancel_index() {
 /**
  * Save individual feature settings
  *
+ * ElasticPress does not use this since 5.0.0 (the `ep_dashboard_nonce` nonce it checks is not created anymore).
+ *
  * @since  2.2
+ * @deprecated 5.3.7 Use the `elasticpress/v1/features` REST API endpoint instead.
  */
 function action_wp_ajax_ep_save_feature() {
+	_doing_it_wrong(
+		__FUNCTION__,
+		esc_html__( 'The ep_save_feature AJAX action is deprecated. Use the elasticpress/v1/features REST API endpoint instead.', 'elasticpress' ),
+		'ElasticPress 5.3.7'
+	);
+
 	$post = wp_unslash( $_POST );
 
 	if ( empty( $post['feature'] ) || empty( $post['settings'] ) || ! check_ajax_referer( 'ep_dashboard_nonce', 'nonce', false ) ) {
 		wp_send_json_error();
+		exit;
+	}
+
+	if ( ! current_user_can( Utils\get_admin_capability() ) ) {
+		wp_send_json_error( null, 403 );
 		exit;
 	}
 
@@ -580,7 +621,7 @@ function action_admin_menu() {
 		return;
 	}
 
-	$capability = ( defined( 'EP_IS_NETWORK' ) && EP_IS_NETWORK ) ? Utils\get_network_capability() : Utils\get_capability();
+	$capability = Utils\get_admin_capability();
 
 	add_menu_page(
 		'ElasticPress',
@@ -874,6 +915,10 @@ function action_wp_ajax_ep_site_admin() {
 
 	if ( - 1 === $blog_id || ! check_ajax_referer( 'epsa', 'nonce', false ) ) {
 		return wp_send_json_error();
+	}
+
+	if ( ! current_user_can( Utils\get_network_capability() ) ) {
+		return wp_send_json_error( null, 403 );
 	}
 
 	/**
