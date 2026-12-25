@@ -52,8 +52,10 @@ class TestFailedWrites extends BaseTestCase {
 
 	/**
 	 * Test record() inserts a new row.
+	 *
+	 * @group failed-writes
 	 */
-	public function testRecordInserts() {
+	public function test_record_inserts() {
 		$journal = FailedWrites::factory();
 
 		$id = $journal->record( 'post', 123, 'index', 'connection refused' );
@@ -72,8 +74,10 @@ class TestFailedWrites extends BaseTestCase {
 
 	/**
 	 * Test record() dedupes by slug + object_id.
+	 *
+	 * @group failed-writes
 	 */
-	public function testRecordDedupes() {
+	public function test_record_dedupes() {
 		$journal = FailedWrites::factory();
 
 		$first  = $journal->record( 'post', 123, 'index', 'first' );
@@ -88,8 +92,10 @@ class TestFailedWrites extends BaseTestCase {
 
 	/**
 	 * Test record() keeps distinct slugs/ids.
+	 *
+	 * @group failed-writes
 	 */
-	public function testRecordKeepsDistinctRows() {
+	public function test_record_keeps_distinct_rows() {
 		$journal = FailedWrites::factory();
 
 		$journal->record( 'post', 1, 'index' );
@@ -101,8 +107,10 @@ class TestFailedWrites extends BaseTestCase {
 
 	/**
 	 * Test action is normalized to index.
+	 *
+	 * @group failed-writes
 	 */
-	public function testRecordActionNormalization() {
+	public function test_record_action_normalization() {
 		$journal = FailedWrites::factory();
 
 		$journal->record( 'post', 1, 'INDEX' );
@@ -120,8 +128,10 @@ class TestFailedWrites extends BaseTestCase {
 
 	/**
 	 * Test get_pending() orders by id ASC and respects limit.
+	 *
+	 * @group failed-writes
 	 */
-	public function testGetPendingOrderAndLimit() {
+	public function test_get_pending_order_and_limit() {
 		$journal = FailedWrites::factory();
 
 		$journal->record( 'post', 1, 'index' );
@@ -136,8 +146,10 @@ class TestFailedWrites extends BaseTestCase {
 
 	/**
 	 * Test delete_entries() removes by id.
+	 *
+	 * @group failed-writes
 	 */
-	public function testDeleteEntries() {
+	public function test_delete_entries() {
 		$journal = FailedWrites::factory();
 
 		$a = $journal->record( 'post', 1, 'index' );
@@ -153,8 +165,10 @@ class TestFailedWrites extends BaseTestCase {
 
 	/**
 	 * Test update_entry() rewrites the error message.
+	 *
+	 * @group failed-writes
 	 */
-	public function testUpdateEntry() {
+	public function test_update_entry() {
 		$journal = FailedWrites::factory();
 
 		$id = $journal->record( 'post', 1, 'index', 'first' );
@@ -167,8 +181,10 @@ class TestFailedWrites extends BaseTestCase {
 
 	/**
 	 * Test that maybe_capture_index ignores success returns.
+	 *
+	 * @group failed-writes
 	 */
-	public function testMaybeCaptureIndexSkipsSuccess() {
+	public function test_maybe_capture_index_skips_success() {
 		$journal = FailedWrites::factory();
 
 		$journal->maybe_capture_index( [ 'ID' => 1 ], (object) [ 'result' => 'created' ] );
@@ -178,8 +194,10 @@ class TestFailedWrites extends BaseTestCase {
 
 	/**
 	 * Test that maybe_capture_index records on a false return.
+	 *
+	 * @group failed-writes
 	 */
-	public function testMaybeCaptureIndexRecordsOnFailure() {
+	public function test_maybe_capture_index_records_on_failure() {
 		$journal = FailedWrites::factory();
 
 		do_action( 'ep_after_index_post', [ 'ID' => 42 ], false );
@@ -192,8 +210,10 @@ class TestFailedWrites extends BaseTestCase {
 
 	/**
 	 * Test that capture_delete records on a false return.
+	 *
+	 * @group failed-writes
 	 */
-	public function testCaptureDeleteRecordsOnFailure() {
+	public function test_capture_delete_records_on_failure() {
 		$journal = FailedWrites::factory();
 
 		do_action( 'ep_after_delete_post', 99, false, 'post' );
@@ -206,8 +226,10 @@ class TestFailedWrites extends BaseTestCase {
 
 	/**
 	 * Test that capture_delete ignores a true return.
+	 *
+	 * @group failed-writes
 	 */
-	public function testCaptureDeleteSkipsSuccess() {
+	public function test_capture_delete_skips_success() {
 		$journal = FailedWrites::factory();
 
 		do_action( 'ep_after_delete_post', 99, true, 'post' );
@@ -217,8 +239,10 @@ class TestFailedWrites extends BaseTestCase {
 
 	/**
 	 * Test that maybe_capture_bulk records every id on a WP_Error result.
+	 *
+	 * @group failed-writes
 	 */
-	public function testMaybeCaptureBulkRecordsOnError() {
+	public function test_maybe_capture_bulk_records_on_error() {
 		$journal = FailedWrites::factory();
 
 		$error = new \WP_Error( 'ep_bulk_failed', 'connection refused' );
@@ -229,8 +253,10 @@ class TestFailedWrites extends BaseTestCase {
 
 	/**
 	 * Test that maybe_capture_bulk ignores array results.
+	 *
+	 * @group failed-writes
 	 */
-	public function testMaybeCaptureBulkIgnoresArray() {
+	public function test_maybe_capture_bulk_ignores_array() {
 		$journal = FailedWrites::factory();
 
 		$journal->maybe_capture_bulk( [ 1, 2 ], 'post', [ 'errors' => false ] );
