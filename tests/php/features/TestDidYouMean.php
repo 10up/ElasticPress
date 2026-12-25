@@ -40,8 +40,10 @@ class TestDidYouMean extends BaseTestCase {
 
 	/**
 	 * Test Feature properties.
+	 *
+	 * @group did-you-mean
 	 */
-	public function testConstruct() {
+	public function test_construct() {
 		$instance = new ElasticPress\Feature\DidYouMean\DidYouMean();
 		$instance->set_i18n_strings();
 
@@ -55,8 +57,10 @@ class TestDidYouMean extends BaseTestCase {
 
 	/**
 	 * Test Requirements status.
+	 *
+	 * @group did-you-mean
 	 */
-	public function testRequirementsStatus() {
+	public function test_requirements_status() {
 		$instance = new ElasticPress\Feature\DidYouMean\DidYouMean();
 		$status   = $instance->requirements_status();
 
@@ -66,8 +70,10 @@ class TestDidYouMean extends BaseTestCase {
 
 	/**
 	 * Tests that ES returns a suggestion when search term has a typo.
+	 *
+	 * @group did-you-mean
 	 */
-	public function testEsSearchSuggestion() {
+	public function test_es_search_suggestion() {
 		$this->ep_factory->post->create( [ 'post_content' => 'Test post' ] );
 
 		ElasticPress\Elasticsearch::factory()->refresh_indices();
@@ -84,8 +90,10 @@ class TestDidYouMean extends BaseTestCase {
 
 	/**
 	 * Tests that ES returns a suggestion only for search queries.
+	 *
+	 * @group did-you-mean
 	 */
-	public function testEsSearchSuggestionOnlyIntegrateWithSearchQuery() {
+	public function test_es_search_suggestion_only_integrate_with_search_query() {
 		$this->ep_factory->post->create( [ 'post_content' => 'Test post' ] );
 
 		ElasticPress\Elasticsearch::factory()->refresh_indices();
@@ -102,8 +110,10 @@ class TestDidYouMean extends BaseTestCase {
 
 	/**
 	 * Tests the get_suggestion method.
+	 *
+	 * @group did-you-mean
 	 */
-	public function testGetSearchSuggestionMethod() {
+	public function test_get_search_suggestion_method() {
 		$this->ep_factory->post->create( [ 'post_content' => 'Test post' ] );
 
 		ElasticPress\Elasticsearch::factory()->refresh_indices();
@@ -122,8 +132,10 @@ class TestDidYouMean extends BaseTestCase {
 
 	/**
 	 * Tests that get_suggestion method returns suggestion only for main query.
+	 *
+	 * @group did-you-mean
 	 */
-	public function testGetSearchSuggestionMethodReturnsSuggestionForMainQuery() {
+	public function test_get_search_suggestion_method_returns_suggestion_for_main_query() {
 		global $wp_the_query, $wp_query;
 
 		$this->ep_factory->post->create( [ 'post_content' => 'Test post' ] );
@@ -149,16 +161,20 @@ class TestDidYouMean extends BaseTestCase {
 
 	/**
 	 * Tests that get_suggestion method returns false if other than WP_Query is passed.
+	 *
+	 * @group did-you-mean
 	 */
-	public function testGetSearchSuggestionMethodReturnsFalseIfOtherThanWpQueryIsPassed() {
+	public function test_get_search_suggestion_method_returns_false_if_other_than_wp_query_is_passed() {
 		$query = new \stdClass();
 		$this->assertFalse( ElasticPress\Features::factory()->get_registered_feature( 'did-you-mean' )->get_suggestion( $query ) );
 	}
 
 	/**
 	 * Tests that get_suggestion method filter `ep_suggestion_html`.
+	 *
+	 * @group did-you-mean
 	 */
-	public function testGetSearchSuggestionMethodFilter() {
+	public function test_get_search_suggestion_method_filter() {
 		$this->ep_factory->post->create( [ 'post_content' => 'Test post' ] );
 
 		ElasticPress\Elasticsearch::factory()->refresh_indices();
@@ -185,8 +201,10 @@ class TestDidYouMean extends BaseTestCase {
 
 	/**
 	 * Test Mapping for ES version 7 and above.
+	 *
+	 * @group did-you-mean
 	 */
-	public function testMapping() {
+	public function test_mapping() {
 		add_filter(
 			'ep_elasticsearch_version',
 			function () {
@@ -208,8 +226,10 @@ class TestDidYouMean extends BaseTestCase {
 
 	/**
 	 * Test Mapping for ES version lower than 7.
+	 *
+	 * @group did-you-mean
 	 */
-	public function testMappingForESVersionLowerThanSeven() {
+	public function test_mapping_for_es_version_lower_than_seven() {
 		add_filter(
 			'ep_elasticsearch_version',
 			function () {
@@ -231,8 +251,10 @@ class TestDidYouMean extends BaseTestCase {
 
 	/**
 	 * Test `ep_search_suggestion_analyzer` filter.
+	 *
+	 * @group did-you-mean
 	 */
-	public function testSearchAnalyzerFilter() {
+	public function test_search_analyzer_filter() {
 		$this->ep_factory->post->create( [ 'post_content' => 'Test post' ] );
 
 		ElasticPress\Elasticsearch::factory()->refresh_indices();
@@ -272,8 +294,10 @@ class TestDidYouMean extends BaseTestCase {
 
 	/**
 	 * Test that function returns the original search term when no results are found.
+	 *
+	 * @group did-you-mean
 	 */
-	public function testGetOriginalSearchTerm() {
+	public function test_get_original_search_term() {
 		global $wp_the_query, $wp_query;
 
 		$this->ep_factory->post->create( [ 'post_content' => 'Test post' ] );
@@ -310,8 +334,10 @@ class TestDidYouMean extends BaseTestCase {
 
 	/**
 	 * Test `ep_suggestions` action for main query.
+	 *
+	 * @group did-you-mean
 	 */
-	public function testEPSuggestionsAction() {
+	public function test_ep_suggestions_action() {
 		global $wp_the_query, $wp_query;
 
 		$this->ep_factory->post->create( [ 'post_content' => 'Test post' ] );
@@ -349,8 +375,10 @@ class TestDidYouMean extends BaseTestCase {
 
 	/**
 	 * Test `ep_suggestions` action for other than main query.
+	 *
+	 * @group did-you-mean
 	 */
-	public function testEPSuggestionsActionOtherThanMainQuery() {
+	public function test_ep_suggestions_action_other_than_main_query() {
 		$this->ep_factory->post->create( [ 'post_content' => 'Test post' ] );
 
 		ElasticPress\Elasticsearch::factory()->refresh_indices();
@@ -382,8 +410,10 @@ class TestDidYouMean extends BaseTestCase {
 
 	/**
 	 * Test maybe_sanitize_suggestion method.
+	 *
+	 * @group did-you-mean
 	 */
-	public function testSuggestionRemovedFromListIfScoreIsLowerThanThreshold() {
+	public function test_suggestion_removed_from_list_if_score_is_lower_than_threshold() {
 		$this->ep_factory->post->create( [ 'post_content' => 'V Neck Tee Shirt' ] );
 
 		ElasticPress\Elasticsearch::factory()->refresh_indices();
@@ -397,9 +427,10 @@ class TestDidYouMean extends BaseTestCase {
 			}
 		);
 
+		// Suggests "v neck tee shirt". Every word of a suggestion must be in a visible post, or the collate drops it.
 		$query = new \WP_Query(
 			[
-				's' => 'woo-vneck-tee-blue',
+				's' => 'vneck tee shirt',
 			]
 		);
 
@@ -409,15 +440,18 @@ class TestDidYouMean extends BaseTestCase {
 
 	/**
 	 * Test that `ep_suggestion_minimum_score` filter works.
+	 *
+	 * @group did-you-mean
 	 */
-	public function testEPSuggestionMinimumScoreFilter() {
+	public function test_ep_suggestion_minimum_score_filter() {
 		$this->ep_factory->post->create( [ 'post_content' => 'V Neck Tee Shirt' ] );
 
 		ElasticPress\Elasticsearch::factory()->refresh_indices();
 
+		// Suggests "v neck tee shirt". Every word of a suggestion must be in a visible post, or the collate drops it.
 		$query = new \WP_Query(
 			[
-				's' => 'woo-vneck-tee-blue',
+				's' => 'vneck tee shirt',
 			]
 		);
 
@@ -427,13 +461,13 @@ class TestDidYouMean extends BaseTestCase {
 		add_filter(
 			'ep_suggestion_minimum_score',
 			function () {
-				return 0.1;
+				return 0.5;
 			}
 		);
 
 		$query = new \WP_Query(
 			[
-				's' => 'woo-vneck-tee-blue',
+				's' => 'vneck tee shirt',
 			]
 		);
 		$this->assertTrue( $query->elasticsearch_success );
@@ -456,5 +490,170 @@ class TestDidYouMean extends BaseTestCase {
 			[ 'active', 'search_behavior' ],
 			$settings_keys
 		);
+	}
+	/**
+	 * Test that suggestions only come from posts the search can return.
+	 *
+	 * @group did-you-mean
+	 */
+	public function test_suggestions_ignore_non_public_posts() {
+		add_filter(
+			'ep_indexable_post_status',
+			function () {
+				return [ 'publish', 'draft', 'private' ];
+			}
+		);
+
+		$this->ep_factory->post->create( [ 'post_content' => 'Quarterly earnings report' ] );
+		$this->ep_factory->post->create(
+			[
+				'post_content' => 'Acquisition of Contoso Labs',
+				'post_status'  => 'draft',
+			]
+		);
+		$this->ep_factory->post->create(
+			[
+				'post_content' => 'Acquisition of Fabrikam Labs',
+				'post_status'  => 'private',
+			]
+		);
+
+		ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		wp_set_current_user( 0 );
+
+		$query = new \WP_Query( [ 's' => 'acquisition of contosso labs' ] );
+		$this->assertTrue( $query->elasticsearch_success );
+		$this->assertEmpty( wp_list_pluck( $query->suggested_terms['options'], 'text' ) );
+
+		$query = new \WP_Query( [ 's' => 'acquisition of fabrikamm labs' ] );
+		$this->assertTrue( $query->elasticsearch_success );
+		$this->assertEmpty( wp_list_pluck( $query->suggested_terms['options'], 'text' ) );
+
+		// Phrases from published posts are still suggested.
+		$query = new \WP_Query( [ 's' => 'quarterly earnigs report' ] );
+		$this->assertTrue( $query->elasticsearch_success );
+		$this->assertSame( 'quarterly earnings report', $query->suggested_terms['options'][0]['text'] );
+	}
+
+	/**
+	 * Test that a collate set through the ep_search_suggestion_analyzer filter is kept.
+	 *
+	 * @group did-you-mean
+	 */
+	public function test_add_suggestion_collate_keeps_custom_collate() {
+		$feature = ElasticPress\Features::factory()->get_registered_feature( 'did-you-mean' );
+		$collate = [ 'query' => [ 'source' => '{"match_all":{}}' ] ];
+		$args    = [
+			'post_filter' => [ 'bool' => [ 'filter' => [] ] ],
+			'suggest'     => [ 'ep_suggestion' => [ 'phrase' => [ 'collate' => $collate ] ] ],
+		];
+
+		$this->assertSame( $args, $feature->add_suggestion_collate( $args ) );
+
+		// Term suggesters do not support collate.
+		$args = [
+			'post_filter' => [ 'bool' => [ 'filter' => [] ] ],
+			'suggest'     => [ 'ep_suggestion' => [ 'term' => [ 'field' => 'post_content' ] ] ],
+		];
+
+		$this->assertSame( $args, $feature->add_suggestion_collate( $args ) );
+	}
+
+	/**
+	 * Test the ep_search_suggestion_collate filter.
+	 *
+	 * @group did-you-mean
+	 */
+	public function test_ep_search_suggestion_collate_filter() {
+		$feature = ElasticPress\Features::factory()->get_registered_feature( 'did-you-mean' );
+		$args    = [
+			'post_filter' => [ 'bool' => [ 'filter' => [ [ 'term' => [ 'post_status' => 'publish' ] ] ] ] ],
+			'suggest'     => [ 'ep_suggestion' => [ 'phrase' => [ 'field' => 'post_content.shingle' ] ] ],
+		];
+
+		$collate = $feature->add_suggestion_collate( $args )['suggest']['ep_suggestion']['phrase']['collate'];
+		$this->assertArrayHasKey( 'source', $collate['query'] );
+		$this->assertSame( $args['post_filter'], $collate['params']['filter'] );
+		$this->assertFalse( $collate['prune'] );
+
+		$filter_args = [];
+		$filter      = function ( $collate, $formatted_args ) use ( &$filter_args ) {
+			$filter_args      = $formatted_args;
+			$collate['prune'] = true;
+			return $collate;
+		};
+		add_filter( 'ep_search_suggestion_collate', $filter, 10, 2 );
+
+		$collate = $feature->add_suggestion_collate( $args )['suggest']['ep_suggestion']['phrase']['collate'];
+		$this->assertTrue( $collate['prune'] );
+		$this->assertSame( $args, $filter_args );
+
+		remove_filter( 'ep_search_suggestion_collate', $filter, 10 );
+
+		// An empty value removes the collate.
+		add_filter( 'ep_search_suggestion_collate', '__return_empty_array' );
+		$this->assertSame( $args, $feature->add_suggestion_collate( $args ) );
+	}
+
+	/**
+	 * Test that Elasticsearch versions older than 5.6 get the template as `inline`.
+	 *
+	 * @group did-you-mean
+	 */
+	public function test_add_suggestion_collate_for_es_version_lower_than_5_6() {
+		add_filter(
+			'ep_elasticsearch_version',
+			function () {
+				return '5.2.0';
+			}
+		);
+
+		$feature = ElasticPress\Features::factory()->get_registered_feature( 'did-you-mean' );
+		$args    = [
+			'post_filter' => [ 'bool' => [ 'filter' => [] ] ],
+			'suggest'     => [ 'ep_suggestion' => [ 'phrase' => [ 'field' => 'post_content.shingle' ] ] ],
+		];
+
+		$collate = $feature->add_suggestion_collate( $args )['suggest']['ep_suggestion']['phrase']['collate'];
+		$this->assertArrayHasKey( 'inline', $collate['query'] );
+		$this->assertArrayNotHasKey( 'source', $collate['query'] );
+	}
+
+	/**
+	 * Test that tags are removed from the suggestions and the rest is escaped.
+	 *
+	 * @group did-you-mean
+	 */
+	public function test_suggestions_are_escaped() {
+		ElasticPress\Features::factory()->update_feature(
+			'did-you-mean',
+			[
+				'active'          => true,
+				'search_behavior' => 'list',
+			]
+		);
+		$feature = ElasticPress\Features::factory()->get_registered_feature( 'did-you-mean' );
+
+		$query                  = new \WP_Query();
+		$query->found_posts     = 0;
+		$query->suggested_terms = [
+			'options' => [
+				[ 'text' => '<em>tee</em> shirt & co' ],
+				[ 'text' => '<img src=x onerror=alert(1)>' ],
+				[ 'text' => '"><script>alert(2)</script>' ],
+				[ 'text' => 'a < b' ],
+			],
+		];
+
+		$html = $feature->get_suggestion( $query );
+
+		$this->assertStringNotContainsString( '<em', $html );
+		$this->assertStringNotContainsString( '<img', $html );
+		$this->assertStringNotContainsString( '<script', $html );
+		$this->assertStringContainsString( '>tee shirt &amp; co</a>', $html );
+		$this->assertStringContainsString( '<li><a href="' . esc_url( get_search_link( '">' ) ) . '">&quot;&gt;</a></li>', $html );
+		$this->assertStringContainsString( '>a &lt; b</a>', $html );
+		$this->assertSame( 2, substr_count( $html, '<li>' ) );
 	}
 }

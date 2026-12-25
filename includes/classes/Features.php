@@ -29,6 +29,102 @@ class Features {
 	public $registered_features = [];
 
 	/**
+	 * Delete documents that would not be indexed anymore, after a feature or a setting was deactivated.
+	 *
+	 * The deletion runs once per site, in the admin, for users who can manage ElasticPress. This way,
+	 * it runs in a request where the deactivated feature is not set up anymore. If Elasticsearch does not
+	 * accept it, it is tried again later (see `Utils\get_index_cleanup_next_attempt()`). After the last
+	 * attempt, a notice asks for a full sync.
+	 *
+	 * @since 5.3.7
+	 */
+	public function maybe_delete_unindexable_documents() {
+		$pending = (int) Utils\get_option( 'ep_pending_unindexable_documents_deletion', 0 );
+		if ( ! $pending || (int) get_option( 'ep_unindexable_documents_deleted', 0 ) >= $pending ) {
+			return;
+		}
+
+		// Skip AJAX requests, like the Heartbeat, so a failing deletion is not sent every few seconds.
+		if ( wp_doing_ajax() || ! current_user_can( Utils\get_capability() ) ) {
+			return;
+		}
+
+		$retry = get_option( 'ep_unindexable_documents_deletion_retry', [] );
+		if ( ! is_array( $retry ) || ( $retry['pending'] ?? 0 ) !== $pending ) {
+			$retry = [
+				'pending'      => $pending,
+				'attempts'     => 0,
+				'next_attempt' => 0,
+			];
+		}
+
+		if ( $retry['next_attempt'] > time() ) {
+			return;
+		}
+
+		// The last attempt did not finish, for example because the request timed out.
+		if ( $retry['attempts'] && ! Utils\get_index_cleanup_next_attempt( $retry['attempts'] ) ) {
+			$this->finish_unindexable_documents_deletion( $pending, false );
+			return;
+		}
+
+		// Store the attempt first, so it is not sent again by concurrent requests, or if this one does not finish.
+		++$retry['attempts'];
+		$next_attempt          = Utils\get_index_cleanup_next_attempt( $retry['attempts'] );
+		$retry['next_attempt'] = $next_attempt ? $next_attempt : time() + HOUR_IN_SECONDS;
+		update_option( 'ep_unindexable_documents_deletion_retry', $retry, false );
+
+		$post_indexable = Indexables::factory()->get( 'post' );
+		$result         = $post_indexable ? $post_indexable->delete_unindexable_documents() : false;
+
+		// A 404 means the index does not exist, so there is nothing to delete.
+		$failed = is_wp_error( $result ) && 404 !== ( $result->get_error_data()['status'] ?? 0 );
+
+		if ( $failed && $next_attempt ) {
+			return;
+		}
+
+		$this->finish_unindexable_documents_deletion( $pending, ! $failed );
+	}
+
+	/**
+	 * Mark the deletion of unindexable documents of the current site as finished.
+	 *
+	 * @since 5.3.7
+	 * @param int  $pending   Timestamp of the deletion request.
+	 * @param bool $succeeded Whether the deletion succeeded. If not, a notice asks for a full sync.
+	 */
+	protected function finish_unindexable_documents_deletion( int $pending, bool $succeeded ) {
+		update_option( 'ep_unindexable_documents_deleted', $pending, false );
+		delete_option( 'ep_unindexable_documents_deletion_retry' );
+
+		if ( ! $succeeded ) {
+			Utils\add_failed_index_cleanup( 'unindexable_documents', get_current_blog_id() );
+		}
+	}
+
+	/**
+	 * After a sync deletes and recreates the posts index of a site, there are no documents left to delete.
+	 *
+	 * @since 5.3.7
+	 * @param array     $index_meta Index meta information.
+	 * @param Indexable $indexable  Indexable object.
+	 */
+	public function clear_unindexable_documents_deletion( $index_meta, $indexable ) {
+		if ( ! $indexable instanceof Indexable || 'post' !== $indexable->slug ) {
+			return;
+		}
+
+		$pending = (int) Utils\get_option( 'ep_pending_unindexable_documents_deletion', 0 );
+		if ( $pending ) {
+			update_option( 'ep_unindexable_documents_deleted', $pending, false );
+		}
+		delete_option( 'ep_unindexable_documents_deletion_retry' );
+
+		Utils\remove_failed_index_cleanups( get_current_blog_id() );
+	}
+
+	/**
 	 * Initiate class actions
 	 *
 	 * @since 2.1
@@ -37,6 +133,8 @@ class Features {
 		// hooks order matters, make sure feature activation goes before features setup
 		add_action( 'init', array( $this, 'handle_feature_activation' ), 0 );
 		add_action( 'init', array( $this, 'setup_features' ), 0 );
+		add_action( 'admin_init', array( $this, 'maybe_delete_unindexable_documents' ) );
+		add_action( 'ep_sync_put_mapping', array( $this, 'clear_unindexable_documents_deletion' ), 10, 2 );
 	}
 
 	/**
@@ -223,7 +321,8 @@ class Features {
 		 * If the feature has a setting that requires reindexing, return
 		 * whether reindexing is required and the new value of the setting.
 		 */
-		$setting = $feature->setting_requires_install_reindex;
+		$setting    = $feature->setting_requires_install_reindex;
+		$setting_is = '';
 
 		if ( $setting ) {
 			$setting_is = ! empty( $new_settings[ $slug ][ $setting ] )
@@ -238,6 +337,15 @@ class Features {
 			if ( $is_active && $setting_is && $setting_is !== $setting_was ) {
 				$data['reindex'] = true;
 			}
+		}
+
+		/**
+		 * Documents indexed because of the feature, or of its setting, are deleted later.
+		 *
+		 * @see Features::maybe_delete_unindexable_documents()
+		 */
+		if ( $was_active && ( ! $is_active || ( $setting_was && ! $setting_is ) ) ) {
+			Utils\update_option( 'ep_pending_unindexable_documents_deletion', time() );
 		}
 
 		/**
