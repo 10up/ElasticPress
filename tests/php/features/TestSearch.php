@@ -53,7 +53,7 @@ class TestSearch extends BaseTestCase {
 	 * @since 2.1
 	 * @group search
 	 */
-	public function testSearchOn() {
+	public function test_search_on() {
 		ElasticPress\Features::factory()->activate_feature( 'search' );
 		ElasticPress\Features::factory()->setup_features();
 
@@ -80,7 +80,7 @@ class TestSearch extends BaseTestCase {
 	 *
 	 * @group search
 	 */
-	public function testSearchIndexDeleted() {
+	public function test_search_index_deleted() {
 		global $wpdb;
 
 		ElasticPress\Features::factory()->activate_feature( 'search' );
@@ -115,7 +115,7 @@ class TestSearch extends BaseTestCase {
 	 * @since 2.4
 	 * @group search
 	 */
-	public function testDecayingEnabled() {
+	public function test_decaying_enabled() {
 		ElasticPress\Features::factory()->activate_feature( 'search' );
 		ElasticPress\Features::factory()->setup_features();
 
@@ -151,7 +151,7 @@ class TestSearch extends BaseTestCase {
 		);
 
 		$this->assertTrue( isset( $this->fired_actions['ep_formatted_args'] ) );
-		$this->assertDecayEnabled( $this->fired_actions['ep_formatted_args']['query'] );
+		$this->assert_decay_enabled( $this->fired_actions['ep_formatted_args']['query'] );
 
 		/**
 		 * Test the `ep_is_decaying_enabled` filter
@@ -168,7 +168,7 @@ class TestSearch extends BaseTestCase {
 	 * @since 2.4
 	 * @group search
 	 */
-	public function testDecayingDisabled() {
+	public function test_decaying_disabled() {
 		ElasticPress\Features::factory()->activate_feature( 'search' );
 		ElasticPress\Features::factory()->setup_features();
 
@@ -203,7 +203,7 @@ class TestSearch extends BaseTestCase {
 		);
 
 		$this->assertTrue( isset( $this->fired_actions['ep_formatted_args'] ) );
-		$this->assertDecayDisabled( $this->fired_actions['ep_formatted_args']['query'] );
+		$this->assert_decay_disabled( $this->fired_actions['ep_formatted_args']['query'] );
 		$this->assertTrue(
 			isset(
 				$this->fired_actions['ep_formatted_args']['query']['bool'],
@@ -217,7 +217,7 @@ class TestSearch extends BaseTestCase {
 	 *
 	 * @group search
 	 */
-	public function testAllowedTags() {
+	public function test_allowed_tags() {
 		ElasticPress\Features::factory()->activate_feature( 'search' );
 		ElasticPress\Features::factory()->setup_features();
 
@@ -236,7 +236,7 @@ class TestSearch extends BaseTestCase {
 	 *
 	 * @group search
 	 */
-	public function testNotAllowedTags() {
+	public function test_not_allowed_tags() {
 		ElasticPress\Features::factory()->activate_feature( 'search' );
 		ElasticPress\Features::factory()->setup_features();
 
@@ -255,7 +255,7 @@ class TestSearch extends BaseTestCase {
 	 *
 	 * @group search
 	 */
-	public function testHighlightSetting() {
+	public function test_highlight_setting() {
 
 		ElasticPress\Features::factory()->activate_feature( 'search' );
 		ElasticPress\Features::factory()->setup_features();
@@ -285,7 +285,7 @@ class TestSearch extends BaseTestCase {
 	 *
 	 * @group search
 	 */
-	public function testBadTagSetting() {
+	public function test_bad_tag_setting() {
 
 		ElasticPress\Features::factory()->activate_feature( 'search' );
 		ElasticPress\Features::factory()->setup_features();
@@ -313,7 +313,7 @@ class TestSearch extends BaseTestCase {
 	 *
 	 * @group search
 	 */
-	public function testExcerptSetting() {
+	public function test_excerpt_setting() {
 
 		ElasticPress\Features::factory()->activate_feature( 'search' );
 		ElasticPress\Features::factory()->setup_features();
@@ -352,5 +352,63 @@ class TestSearch extends BaseTestCase {
 		}
 
 		$this->assertSame( $expected, $settings_keys );
+	}
+
+	/**
+	 * Test that posts excluded from search stay excluded when a search falls back to MySQL.
+	 *
+	 * Ordering by `parent` (or `post__in`, etc.) is not supported by Elasticsearch, so these
+	 * searches are run by MySQL. Anyone can add `orderby=parent` to a search URL.
+	 *
+	 * @group search
+	 * @since 5.3.7
+	 */
+	public function test_exclude_from_search_on_mysql_fallback() {
+		ElasticPress\Features::factory()->activate_feature( 'search' );
+		ElasticPress\Features::factory()->setup_features();
+
+		$visible_id  = $this->ep_factory->post->create( [ 'post_title' => 'findme visible' ] );
+		$excluded_id = $this->ep_factory->post->create(
+			[
+				'post_title' => 'findme excluded',
+				'meta_input' => [ 'ep_exclude_from_search' => true ],
+			]
+		);
+
+		ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		// Elasticsearch: excluded.
+		$query = new \WP_Query( [ 's' => 'findme' ] );
+		$this->assertTrue( $query->elasticsearch_success );
+		$this->assertSame( [ $visible_id ], wp_list_pluck( $query->posts, 'ID' ) );
+
+		// MySQL fallback: also excluded.
+		$query = new \WP_Query(
+			[
+				's'       => 'findme',
+				'orderby' => 'parent',
+			]
+		);
+		$this->assertFalse( isset( $query->elasticsearch_success ) );
+		$this->assertSame( [ $visible_id ], wp_list_pluck( $query->posts, 'ID' ) );
+
+		// The argument to skip the exclusion still works on MySQL.
+		$query = new \WP_Query(
+			[
+				's'                        => 'findme',
+				'orderby'                  => 'parent',
+				'ep_skip_search_exclusion' => true,
+			]
+		);
+		$this->assertEqualsCanonicalizing( [ $visible_id, $excluded_id ], wp_list_pluck( $query->posts, 'ID' ) );
+
+		// Queries that are not searches are not changed.
+		$query = new \WP_Query(
+			[
+				'post__in' => [ $visible_id, $excluded_id ],
+				'orderby'  => 'parent',
+			]
+		);
+		$this->assertEqualsCanonicalizing( [ $visible_id, $excluded_id ], wp_list_pluck( $query->posts, 'ID' ) );
 	}
 }

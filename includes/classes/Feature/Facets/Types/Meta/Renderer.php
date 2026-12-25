@@ -75,7 +75,7 @@ class Renderer extends \ElasticPress\Feature\Facets\Renderer {
 		/**
 		 * Get all the terms so we know if we should output the widget
 		 */
-		$raw_values = $facet_type->get_meta_values( $instance['facet'] );
+		$raw_values = $facet_type->get_meta_values( $instance['facet'], ! empty( $instance['isPreview'] ) );
 
 		$facet_name         = $facet_type->get_filter_name() . $this->meta_field;
 		$facet_aggregations = $feature->get_facet_aggregation( $wp_query, $facet_name );
@@ -93,6 +93,25 @@ class Renderer extends \ElasticPress\Feature\Facets\Renderer {
 			if ( ! empty( $facet_aggregations[ $raw_value ] ) ) {
 				$values[ $raw_value ]['count'] = (int) $facet_aggregations[ $raw_value ];
 			}
+		}
+
+		/*
+		 * The list above only has values of published posts. Values of other posts the
+		 * current query returns, like private posts the user can read, are added here.
+		 */
+		$max_value_length = $facet_type->get_meta_value_max_length( $instance['facet'] );
+		foreach ( is_array( $facet_aggregations ) ? $facet_aggregations : [] as $value => $count ) {
+			$value = (string) $value;
+			if ( empty( $count ) || isset( $values[ substr( $value, 0, $max_value_length ) ] ) ) {
+				continue;
+			}
+
+			$values[ $value ] = [
+				'value'       => $value,
+				'name'        => $value,
+				'count'       => (int) $count,
+				'is_selected' => in_array( $value, $selected_meta, true ),
+			];
 		}
 
 		/**
@@ -233,9 +252,9 @@ class Renderer extends \ElasticPress\Feature\Facets\Renderer {
 			'ep_facet_meta_value_accessible_label',
 			$item['is_selected']
 				/* translators: %s: Filter term name. */
-				? sprintf( __( 'Remove filter: %s', 'elasticpress' ), $label )
+				? sprintf( __( 'Remove filter: %s', 'elasticpress' ), wp_strip_all_tags( $label ) )
 				/* translators: %s: Filter term name. */
-				: sprintf( __( 'Apply filter: %s', 'elasticpress' ), $label ),
+				: sprintf( __( 'Apply filter: %s', 'elasticpress' ), wp_strip_all_tags( $label ) ),
 			$item
 		);
 

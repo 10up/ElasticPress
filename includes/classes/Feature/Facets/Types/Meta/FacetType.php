@@ -336,10 +336,16 @@ class FacetType extends \ElasticPress\Feature\Facets\FacetType {
 	/**
 	 * Get all values for the a given meta field.
 	 *
-	 * @param string $meta_key The meta field.
+	 * Only values of published posts of searchable post types are returned. In block editor
+	 * previews, values of posts the current user can read or edit are returned too.
+	 *
+	 * @since 4.3.0
+	 * @since 5.3.7 Added the `$is_preview` parameter.
+	 * @param string $meta_key   The meta field.
+	 * @param bool   $is_preview Whether the values are for a block editor preview.
 	 * @return array
 	 */
-	public function get_meta_values( string $meta_key ): array {
+	public function get_meta_values( string $meta_key, bool $is_preview = false ): array {
 		/**
 		 * Short-circuits the process of getting distinct meta values.
 		 *
@@ -356,49 +362,169 @@ class FacetType extends \ElasticPress\Feature\Facets\FacetType {
 			return $custom_meta_values;
 		}
 
-		$meta_values = get_transient( self::TRANSIENT_PREFIX . $meta_key );
+		// Preview values depend on the current user, so they are not cached.
+		if ( $is_preview ) {
+			return $this->query_meta_values( $meta_key, true );
+		}
+
+		$transient_name = $this->get_meta_values_transient_name( $meta_key );
+
+		$meta_values = get_transient( $transient_name );
 		if ( ! $meta_values ) {
-			$meta_values = \ElasticPress\Indexables::factory()->get( 'post' )->get_all_distinct_values( "meta.{$meta_key}.raw", 100 );
-
-			/**
-			 * Max length of each value in the facet.
-			 *
-			 * To set it to only display 3 characters of each value when the meta_key is `my_key`:
-			 * ```
-			 * add_filter(
-			 *     'ep_facet_meta_value_max_strlen',
-			 *     function( $length, $meta_key ) {
-			 *         if ( 'my_key' !== $meta_key ) {
-			 *             return $length;
-			 *         }
-			 *         return 3;
-			 *     },
-			 *     10,
-			 *     3
-			 * );
-			 * ```
-			 *
-			 * Please note that this value is cached. After adding that code to your codebase you will need
-			 * to clear WordPress's cache or save a post.
-			 *
-			 * @since 4.3.0
-			 * @hook ep_facet_meta_value_max_strlen
-			 * @param {int}    $length   Length of each value. Defaults to 100.
-			 * @param {string} $meta_key Key of the field.
-			 * @return {int} New length.
-			 */
-			$max_value_length = apply_filters( 'ep_facet_meta_value_max_strlen', 100, $meta_key );
-
-			$meta_values = array_map(
-				function ( $value ) use ( $max_value_length ) {
-					return substr( $value, 0, $max_value_length );
-				},
-				$meta_values
-			);
-			set_transient( self::TRANSIENT_PREFIX . $meta_key, $meta_values );
+			$meta_values = $this->query_meta_values( $meta_key );
+			set_transient( $transient_name, $meta_values );
 		}
 
 		return $meta_values;
+	}
+
+	/**
+	 * Get the max length of each value in the facet.
+	 *
+	 * @since 5.3.7
+	 * @param string $meta_key The meta field.
+	 * @return int
+	 */
+	public function get_meta_value_max_length( string $meta_key ): int {
+		/**
+		 * Max length of each value in the facet.
+		 *
+		 * To set it to only display 3 characters of each value when the meta_key is `my_key`:
+		 * ```
+		 * add_filter(
+		 *     'ep_facet_meta_value_max_strlen',
+		 *     function( $length, $meta_key ) {
+		 *         if ( 'my_key' !== $meta_key ) {
+		 *             return $length;
+		 *         }
+		 *         return 3;
+		 *     },
+		 *     10,
+		 *     3
+		 * );
+		 * ```
+		 *
+		 * Please note that this value is cached. After adding that code to your codebase you will need
+		 * to clear WordPress's cache or save a post.
+		 *
+		 * @since 4.3.0
+		 * @hook ep_facet_meta_value_max_strlen
+		 * @param {int}    $length   Length of each value. Defaults to 100.
+		 * @param {string} $meta_key Key of the field.
+		 * @return {int} New length.
+		 */
+		return (int) apply_filters( 'ep_facet_meta_value_max_strlen', 100, $meta_key );
+	}
+
+	/**
+	 * Get the Elasticsearch filter for the posts whose meta values can be listed.
+	 *
+	 * Published posts of searchable post types are always included. In block editor previews,
+	 * private posts are included for users who can read them, drafts, pending, and scheduled
+	 * posts for users who can edit them, and all posts of the current user.
+	 *
+	 * @since 5.3.7
+	 * @param bool $is_preview Whether the values are for a block editor preview.
+	 * @return array
+	 */
+	public function get_meta_values_posts_filter( bool $is_preview = false ): array {
+		$search     = Features::factory()->get_registered_feature( 'search' );
+		$post_types = array_values( (array) $search->get_searchable_post_types() );
+
+		$should = [
+			[ 'terms' => [ 'post_status' => array_values( get_post_stati( [ 'public' => true ] ) ) ] ],
+		];
+
+		if ( $is_preview && is_user_logged_in() ) {
+			$private_statuses   = array_values( get_post_stati( [ 'private' => true ] ) );
+			$protected_statuses = array_values( get_post_stati( [ 'protected' => true ] ) );
+
+			foreach ( $post_types as $post_type ) {
+				$post_type_object = get_post_type_object( $post_type );
+				if ( ! $post_type_object ) {
+					continue;
+				}
+
+				$statuses = [];
+				if ( current_user_can( $post_type_object->cap->read_private_posts ) ) {
+					$statuses = array_merge( $statuses, $private_statuses );
+				}
+				if ( current_user_can( $post_type_object->cap->edit_others_posts ) ) {
+					$statuses = array_merge( $statuses, $protected_statuses );
+				}
+
+				if ( empty( $statuses ) ) {
+					continue;
+				}
+
+				$should[] = [
+					'bool' => [
+						'filter' => [
+							[ 'term' => [ 'post_type.raw' => $post_type ] ],
+							[ 'terms' => [ 'post_status' => array_values( array_unique( $statuses ) ) ] ],
+						],
+					],
+				];
+			}
+
+			$should[] = [
+				'bool' => [
+					'filter' => [
+						[ 'term' => [ 'post_author.id' => get_current_user_id() ] ],
+						[ 'terms' => [ 'post_status' => array_values( array_unique( array_merge( $private_statuses, $protected_statuses ) ) ) ] ],
+					],
+				],
+			];
+		}
+
+		return [
+			'bool' => [
+				'filter'               => [
+					[ 'terms' => [ 'post_type.raw' => $post_types ] ],
+				],
+				'should'               => $should,
+				'minimum_should_match' => 1,
+			],
+		];
+	}
+
+	/**
+	 * Query Elasticsearch for the values of a meta field.
+	 *
+	 * @since 5.3.7
+	 * @param string $meta_key   The meta field.
+	 * @param bool   $is_preview Whether the values are for a block editor preview.
+	 * @return array
+	 */
+	protected function query_meta_values( string $meta_key, bool $is_preview = false ): array {
+		$meta_values = \ElasticPress\Indexables::factory()->get( 'post' )->get_all_distinct_values(
+			"meta.{$meta_key}.raw",
+			100,
+			null,
+			$this->get_meta_values_posts_filter( $is_preview )
+		);
+
+		$max_value_length = $this->get_meta_value_max_length( $meta_key );
+
+		return array_map(
+			function ( $value ) use ( $max_value_length ) {
+				return substr( $value, 0, $max_value_length );
+			},
+			$meta_values
+		);
+	}
+
+	/**
+	 * Get the name of the transient that caches the values of a meta field.
+	 *
+	 * The name differs from the one used before 5.3.7, whose values were not filtered by post status.
+	 *
+	 * @since 5.3.7
+	 * @param string $meta_key The meta field.
+	 * @return string
+	 */
+	protected function get_meta_values_transient_name( string $meta_key ): string {
+		return self::TRANSIENT_PREFIX . 'public_' . md5( $meta_key );
 	}
 
 	/**
@@ -407,6 +533,8 @@ class FacetType extends \ElasticPress\Feature\Facets\FacetType {
 	public function invalidate_meta_values_cache() {
 		$fields = $this->get_facets_meta_fields();
 		foreach ( $fields as $field ) {
+			delete_transient( $this->get_meta_values_transient_name( $field ) );
+			// Transient used before 5.3.7.
 			delete_transient( self::TRANSIENT_PREFIX . $field );
 		}
 	}

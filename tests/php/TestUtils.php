@@ -65,7 +65,7 @@ class TestUtils extends BaseTestCase {
 	 * @group utils
 	 * @group skip-on-single-site
 	 */
-	public function testIsSiteIndexableByDefault() {
+	public function test_is_site_indexable_by_default() {
 		delete_site_meta( get_current_blog_id(), 'ep_indexable' );
 
 		$this->assertTrue( ElasticPress\Utils\is_site_indexable() );
@@ -78,7 +78,7 @@ class TestUtils extends BaseTestCase {
 	 * @group utils
 	 * @group skip-on-single-site
 	 */
-	public function testIsSiteIndexableByDefaultSpam() {
+	public function test_is_site_indexable_by_default_spam() {
 		delete_site_meta( get_current_blog_id(), 'ep_indexable' );
 
 		update_blog_status( get_current_blog_id(), 'spam', 1 );
@@ -95,7 +95,7 @@ class TestUtils extends BaseTestCase {
 	 * @group utils
 	 * @group skip-on-single-site
 	 */
-	public function testIsSiteIndexableDisabled() {
+	public function test_is_site_indexable_disabled() {
 		update_site_meta( get_current_blog_id(), 'ep_indexable', 'no' );
 		$this->assertFalse( ElasticPress\Utils\is_site_indexable() );
 	}
@@ -107,7 +107,7 @@ class TestUtils extends BaseTestCase {
 	 * @group utils
 	 * @group skip-on-single-site
 	 */
-	public function testGetSiteReturnsEmptyArrayForNonexistentSite() {
+	public function test_get_site_returns_empty_array_for_nonexistent_site() {
 		$result = ElasticPress\Utils\get_site( 999999 );
 		$this->assertSame( [], $result );
 	}
@@ -119,7 +119,7 @@ class TestUtils extends BaseTestCase {
 	 * @group utils
 	 * @group skip-on-single-site
 	 */
-	public function testIsSiteIndexableReturnsFalseForNonexistentSite() {
+	public function test_is_site_indexable_returns_false_for_nonexistent_site() {
 		$this->assertFalse( ElasticPress\Utils\is_site_indexable( 999999 ) );
 	}
 
@@ -127,8 +127,9 @@ class TestUtils extends BaseTestCase {
 	 * Tests the sanitize_credentials utils function.
 	 *
 	 * @return void
+	 * @group utils
 	 */
-	public function testSanitizeCredentials() {
+	public function test_sanitize_credentials() {
 
 		// First test anything that is not an array.
 		$creds = \ElasticPress\Utils\sanitize_credentials( false );
@@ -187,8 +188,9 @@ class TestUtils extends BaseTestCase {
 	 * Tests the is_indexing function.
 	 *
 	 * @return void
+	 * @group utils
 	 */
-	public function testIsIndexing() {
+	public function test_is_indexing() {
 
 		if ( is_multisite() ) {
 			update_site_option( 'ep_index_meta', [ 'method' => 'test' ] );
@@ -211,8 +213,9 @@ class TestUtils extends BaseTestCase {
 	 * Test the get_sync_url method
 	 *
 	 * @since 4.4.0
+	 * @group utils
 	 */
-	public function testGetSyncUrl() {
+	public function test_get_sync_url() {
 		/**
 		 * Test without the $do_sync parameter
 		 */
@@ -239,8 +242,9 @@ class TestUtils extends BaseTestCase {
 	 * Test the `get_request_id_base` function
 	 *
 	 * @since 4.5.0
+	 * @group utils
 	 */
-	public function testGetRequestIdBase() {
+	public function test_get_request_id_base() {
 		/**
 		 * Use the `ep_index_prefix` filter so `get_index_prefix()` can return something.
 		 */
@@ -264,8 +268,9 @@ class TestUtils extends BaseTestCase {
 	 * Test the `generate_request_id` function
 	 *
 	 * @since 4.5.0
+	 * @group utils
 	 */
-	public function testGenerateRequestId() {
+	public function test_generate_request_id() {
 		$this->assertMatchesRegularExpression( '/[0-9a-f]{32}/', Utils\generate_request_id() );
 
 		/**
@@ -292,8 +297,9 @@ class TestUtils extends BaseTestCase {
 	 * Test the `get_capability` function
 	 *
 	 * @since 4.5.0
+	 * @group utils
 	 */
-	public function testGetCapability() {
+	public function test_get_capability() {
 		$this->assertSame( 'manage_elasticpress', Utils\get_capability() );
 
 		/**
@@ -313,8 +319,9 @@ class TestUtils extends BaseTestCase {
 	 * Test the `get_network_capability` function
 	 *
 	 * @since 4.5.0
+	 * @group utils
 	 */
-	public function testGetNetworkCapability() {
+	public function test_get_network_capability() {
 		$this->assertSame( 'manage_network_elasticpress', Utils\get_network_capability() );
 
 		/**
@@ -334,8 +341,9 @@ class TestUtils extends BaseTestCase {
 	 * Test the `get_post_map_capabilities` function
 	 *
 	 * @since 4.5.0
+	 * @group utils
 	 */
-	public function testGetPostMapCapabilities() {
+	public function test_get_post_map_capabilities() {
 		$expected = [
 			'edit_post'          => 'manage_elasticpress',
 			'edit_posts'         => 'manage_elasticpress',
@@ -353,6 +361,7 @@ class TestUtils extends BaseTestCase {
 	 * Test the `get_post_map_capabilities` function passing context
 	 *
 	 * @since 5.1.0
+	 * @group utils
 	 */
 	public function test_get_post_map_capabilities_with_context() {
 		$change_cap_name = function ( $cap, $context ) {
@@ -379,8 +388,9 @@ class TestUtils extends BaseTestCase {
 	 * Test the `get_elasticsearch_error_reason` function
 	 *
 	 * @since 4.6.0
+	 * @group utils
 	 */
-	public function testGetElasticsearchErrorReason() {
+	public function test_get_elasticsearch_error_reason() {
 		// Strings should be returned without any change
 		$this->assertSame( 'Some message', Utils\get_elasticsearch_error_reason( 'Some message' ) );
 
@@ -660,5 +670,149 @@ class TestUtils extends BaseTestCase {
 		$query->queried_object = new \stdClass();
 
 		$this->assertSame( [], Utils\get_post_types_for_tax_query( $query ) );
+	}
+
+	/**
+	 * Tests the feature settings field types, and their filter.
+	 *
+	 * @since 5.3.6
+	 * @group utils
+	 */
+	public function test_get_settings_field_types() {
+		$this->assertContains( 'combobox', Utils\get_settings_field_types() );
+		$this->assertContains( 'select', Utils\get_settings_field_types() );
+
+		$remove_combobox = function ( $types ) {
+			return array_diff( $types, [ 'combobox' ] );
+		};
+		add_filter( 'ep_settings_field_types', $remove_combobox );
+
+		$this->assertNotContains( 'combobox', Utils\get_settings_field_types() );
+
+		remove_filter( 'ep_settings_field_types', $remove_combobox );
+	}
+
+	/**
+	 * Tests get_term_object_ids() returns each object once, in ascending order, across several terms
+	 *
+	 * @since 5.3.6
+	 * @group utils
+	 */
+	public function test_get_term_object_ids_for_several_terms() {
+		$term_1 = $this->factory->term->create( [ 'taxonomy' => 'post_tag' ] );
+		$term_2 = $this->factory->term->create( [ 'taxonomy' => 'post_tag' ] );
+
+		$in_both   = $this->factory->post->create();
+		$in_term_2 = $this->factory->post->create();
+		$in_term_1 = $this->factory->post->create();
+		wp_set_object_terms( $in_both, [ $term_1, $term_2 ], 'post_tag' );
+		wp_set_object_terms( $in_term_2, [ $term_2 ], 'post_tag' );
+		wp_set_object_terms( $in_term_1, [ $term_1 ], 'post_tag' );
+
+		$expected = [ $in_both, $in_term_2, $in_term_1 ];
+
+		// Both terms in one query
+		$this->assertSame( $expected, Utils\get_term_object_ids( [ $term_1, $term_2 ], 'post_tag' ) );
+
+		// One object ID per query, so each term is queried separately and their results are merged
+		add_filter(
+			'ep_term_object_ids_chunk_size',
+			function () {
+				return 1;
+			}
+		);
+
+		$this->assertSame( $expected, Utils\get_term_object_ids( [ $term_1, $term_2 ], 'post_tag' ) );
+		$this->assertSame( [], Utils\get_term_object_ids( [ $term_1 ], 'category' ) );
+		$this->assertSame( [], Utils\get_term_object_ids( [], 'post_tag' ) );
+	}
+
+	/**
+	 * Tests get_term_object_ids() stops at the limit, counting objects shared by several terms once
+	 *
+	 * @since 5.3.6
+	 * @group utils
+	 */
+	public function test_get_term_object_ids_limit() {
+		$term_1 = $this->factory->term->create( [ 'taxonomy' => 'post_tag' ] );
+		$term_2 = $this->factory->term->create( [ 'taxonomy' => 'post_tag' ] );
+
+		$post_ids = $this->factory->post->create_many( 4 );
+		wp_set_object_terms( $post_ids[0], [ $term_1, $term_2 ], 'post_tag' );
+		wp_set_object_terms( $post_ids[1], [ $term_1, $term_2 ], 'post_tag' );
+		wp_set_object_terms( $post_ids[2], [ $term_2 ], 'post_tag' );
+		wp_set_object_terms( $post_ids[3], [ $term_2 ], 'post_tag' );
+
+		// One object ID per query, so each term is its own batch and the second one repeats the first one's objects
+		add_filter(
+			'ep_term_object_ids_chunk_size',
+			function () {
+				return 1;
+			}
+		);
+
+		$this->assertSame( array_slice( $post_ids, 0, 3 ), Utils\get_term_object_ids( [ $term_1, $term_2 ], 'post_tag', 3 ) );
+		$this->assertSame( $post_ids, Utils\get_term_object_ids( [ $term_1, $term_2 ], 'post_tag' ) );
+	}
+
+	/**
+	 * Test the `get_admin_capability` function.
+	 *
+	 * @group utils
+	 * @since 5.3.7
+	 */
+	public function test_get_admin_capability() {
+		$expected = is_multisite() ? 'manage_network_elasticpress' : 'manage_elasticpress';
+		$this->assertSame( $expected, Utils\get_admin_capability() );
+
+		// The context is passed to the filter of the capability in use.
+		$filter = function ( $capability, $context ) {
+			return 'synonyms' === $context ? 'custom_capability' : $capability;
+		};
+		add_filter( is_multisite() ? 'ep_network_capability' : 'ep_capability', $filter, 10, 2 );
+
+		$this->assertSame( 'custom_capability', Utils\get_admin_capability( 'synonyms' ) );
+		$this->assertSame( $expected, Utils\get_admin_capability() );
+	}
+
+	/**
+	 * Test the `redact_url_credentials` function.
+	 *
+	 * @dataProvider redact_url_credentials_data_provider
+	 * @group utils
+	 * @since 5.3.7
+	 *
+	 * @param mixed $url              URL.
+	 * @param mixed $expected_masked  Expected result when masking the password (default).
+	 * @param mixed $expected_removed Expected result when removing the credentials.
+	 */
+	public function test_redact_url_credentials( $url, $expected_masked, $expected_removed ) {
+		$this->assertSame( $expected_masked, Utils\redact_url_credentials( $url ) );
+		$this->assertSame( $expected_removed, Utils\redact_url_credentials( $url, true ) );
+	}
+
+	/**
+	 * Data provider for the `test_redact_url_credentials` method.
+	 *
+	 * @since 5.3.7
+	 * @return array
+	 */
+	public function redact_url_credentials_data_provider(): array {
+		return [
+			'user and password'         => [ 'https://user:pass@example.com:9200/', 'https://user:********@example.com:9200/', 'https://example.com:9200/' ],
+			'long password'             => [ 'https://user:' . str_repeat( 'x', 40 ) . '@example.com', 'https://user:********@example.com', 'https://example.com' ],
+			'user only'                 => [ 'http://user@example.com', 'http://user@example.com', 'http://example.com' ],
+			'empty password'            => [ 'http://user:@example.com', 'http://user:********@example.com', 'http://example.com' ],
+			'`@` and `:` in password'   => [ 'https://user:p@s:s@example.com/index/_search', 'https://user:********@example.com/index/_search', 'https://example.com/index/_search' ],
+			'encoded characters'        => [ 'https://us%40er:p%3Ass@example.com', 'https://us%40er:********@example.com', 'https://example.com' ],
+			'no scheme'                 => [ 'user:pass@example.com:9200', 'user:********@example.com:9200', 'example.com:9200' ],
+			'protocol-relative'         => [ '//user:pass@example.com', '//user:********@example.com', '//example.com' ],
+			'no credentials'            => [ 'https://example.com:9200/', 'https://example.com:9200/', 'https://example.com:9200/' ],
+			'`@` in the path'           => [ 'https://example.com/@user', 'https://example.com/@user', 'https://example.com/@user' ],
+			'`@` in the query'          => [ 'https://example.com/?email=a@b.com', 'https://example.com/?email=a@b.com', 'https://example.com/?email=a@b.com' ],
+			'credentials and `@` later' => [ 'https://user:pass@example.com/?email=a@b.com', 'https://user:********@example.com/?email=a@b.com', 'https://example.com/?email=a@b.com' ],
+			'empty string'              => [ '', '', '' ],
+			'not a string'              => [ false, false, false ],
+		];
 	}
 }

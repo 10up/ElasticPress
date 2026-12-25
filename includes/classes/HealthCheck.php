@@ -106,12 +106,17 @@ abstract class HealthCheck {
 	 * @return array|void
 	 */
 	public function get_test_result() {
-		$result = $this->run();
-
-		if ( $this->is_async() ) {
-			wp_send_json_success( $result );
-		} else {
-			return $result;
+		if ( ! $this->is_async() ) {
+			return $this->run();
 		}
+
+		// Same checks as the async tests of WordPress core, called by the Site Health screen.
+		check_ajax_referer( 'health-check-site-status' );
+
+		if ( ! current_user_can( 'view_site_health_checks' ) ) {
+			wp_send_json_error( null, 403 );
+		}
+
+		wp_send_json_success( $this->run() );
 	}
 }

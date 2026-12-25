@@ -106,6 +106,20 @@ function get_network_capability( string $context = '' ): string {
 }
 
 /**
+ * Get the WP capability needed to use the ElasticPress admin screens and the settings they manage
+ *
+ * When ElasticPress is network activated, those settings (features, sync, etc.) apply to the whole
+ * network, so the network capability is needed. Otherwise, the site capability.
+ *
+ * @since 5.3.7
+ * @param string $context Context for the capability. Defaults to empty string.
+ * @return string
+ */
+function get_admin_capability( string $context = '' ): string {
+	return ( defined( 'EP_IS_NETWORK' ) && EP_IS_NETWORK ) ? get_network_capability( $context ) : get_capability( $context );
+}
+
+/**
  * Get mapped capabilities for post types
  *
  * @since 4.5.0, 5.1.0 added $context
@@ -295,6 +309,41 @@ function get_host() {
 	 * @return  {string} Host to use
 	 */
 	return apply_filters( 'ep_host', $host );
+}
+
+/**
+ * Redact the credentials (`user:password@`) in a URL.
+ *
+ * A host can carry the Elasticsearch credentials, e.g. `https://user:password@example.com:9200`.
+ * By default, the user is kept and the password is replaced with a fixed number of asterisks, so
+ * it is still clear that credentials are set (`https://user:********@example.com:9200`). Use that
+ * before showing a host or a request URL. Pass `$remove` to drop the credentials entirely
+ * (`https://example.com:9200`), e.g. before sending the URL to the browser.
+ *
+ * @since 5.3.7
+ * @param string|false $url    URL. Anything other than a string (e.g. `get_host()` returning `false`) is returned as is.
+ * @param bool         $remove Whether to remove the credentials instead of masking the password.
+ * @return string|false
+ */
+function redact_url_credentials( $url, bool $remove = false ) {
+	if ( ! is_string( $url ) || false === strpos( $url, '@' ) ) {
+		return $url;
+	}
+
+	// Everything up to the last `@` before the path, query, or fragment is the user information.
+	return preg_replace_callback(
+		'#^((?:[a-z][a-z0-9+.\-]*:)?//)?([^/?\#]*)@#i',
+		function ( $matches ) use ( $remove ) {
+			if ( $remove ) {
+				return $matches[1];
+			}
+
+			$user_info = explode( ':', $matches[2], 2 );
+
+			return $matches[1] . $user_info[0] . ( isset( $user_info[1] ) ? ':********' : '' ) . '@';
+		},
+		$url
+	);
 }
 
 /**
@@ -976,4 +1025,252 @@ function get_post_types_for_tax_query( ?\WP_Query $query = null ): array {
 	}
 
 	return array_values( array_filter( $taxonomy_object->object_type, 'post_type_exists' ) );
+}
+
+/**
+ * Field types the feature settings screen can render.
+ *
+ * Plugins that add feature settings can check this before using a newer type, and fall back to
+ * an older one (for example `select` instead of `combobox`). A plugin that renders its own type
+ * with the `ep.Features.Control` JavaScript filter adds it here with `ep_settings_field_types`.
+ *
+ * @since 5.3.6
+ * @return string[]
+ */
+function get_settings_field_types(): array {
+	$types = [ 'checkbox', 'combobox', 'hidden', 'markup', 'multiple', 'number', 'radio', 'select', 'text', 'textarea', 'toggle', 'url' ];
+
+	/**
+	 * Filter the field types the feature settings screen can render.
+	 *
+	 * @since 5.3.6
+	 * @hook ep_settings_field_types
+	 * @param {string[]} $types Field types.
+	 * @return {string[]} Filtered field types.
+	 */
+	return apply_filters( 'ep_settings_field_types', $types );
+}
+
+/**
+ * Get the IDs of the objects attached to one or more terms of a taxonomy.
+ *
+ * Runs the same query as get_objects_in_term(), paginated by object ID, so terms with many
+ * objects do not load every relationship row (and cache the full list) in memory at once.
+ *
+ * @since 5.3.6
+ * @param int[]  $term_ids Term IDs.
+ * @param string $taxonomy Taxonomy name.
+ * @param int    $limit    Maximum number of object IDs to return, or 0 for all of them. When several
+ *                         terms are queried, the IDs returned up to the limit are not necessarily the lowest.
+ * @return int[] Object IDs in ascending order, without duplicates.
+ */
+function get_term_object_ids( array $term_ids, string $taxonomy, int $limit = 0 ): array {
+	global $wpdb;
+
+	$term_ids = array_values( array_unique( array_map( 'absint', $term_ids ) ) );
+	if ( empty( $term_ids ) ) {
+		return [];
+	}
+
+	/**
+	 * Filter the number of object IDs fetched per query when getting a term's object IDs
+	 *
+	 * @hook ep_term_object_ids_chunk_size
+	 * @param  {int}    $chunk_size Number of object IDs fetched per query
+	 * @param  {int}    $term_id    Term ID (the first one, when getting the objects of several terms)
+	 * @param  {string} $taxonomy   Term taxonomy
+	 * @since  5.3.6
+	 * @return {int} New chunk size
+	 */
+	$chunk_size = max( 1, (int) apply_filters( 'ep_term_object_ids_chunk_size', 10000, $term_ids[0], $taxonomy ) );
+
+	$batches = [ $term_ids ];
+
+	/*
+	 * A query across several terms can't follow the index order, so each page sorts all of the
+	 * batch's remaining rows. Group the terms into batches of about one page, using their counts.
+	 * The counts only affect the grouping: a batch with more objects than expected (counts only
+	 * include published objects, and can be stale) is still fetched in full, with more pages.
+	 * Batches are also capped at 100 terms, which bounds that worst case.
+	 */
+	if ( count( $term_ids ) > 1 ) {
+		$placeholders = implode( ', ', array_fill( 0, count( $term_ids ), '%d' ) );
+		$counts       = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->prepare(
+				"SELECT term_id, count FROM {$wpdb->term_taxonomy} WHERE term_id IN ( {$placeholders} ) AND taxonomy = %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				array_merge( $term_ids, [ $taxonomy ] )
+			),
+			OBJECT_K
+		);
+
+		$batches      = [];
+		$batch        = [];
+		$object_count = 0;
+
+		foreach ( $term_ids as $term_id ) {
+			// Not a term of this taxonomy, so it has no objects.
+			if ( ! isset( $counts[ $term_id ] ) ) {
+				continue;
+			}
+
+			$term_count = (int) $counts[ $term_id ]->count;
+
+			if ( ! empty( $batch ) && ( $object_count + $term_count > $chunk_size || count( $batch ) >= 100 ) ) {
+				$batches[]    = $batch;
+				$batch        = [];
+				$object_count = 0;
+			}
+
+			$batch[]       = $term_id;
+			$object_count += $term_count;
+		}
+
+		if ( ! empty( $batch ) ) {
+			$batches[] = $batch;
+		}
+	}
+
+	// Batches are sorted separately and can share objects. Sort and drop the repeats in place,
+	// without a second copy of the list.
+	$deduplicate       = count( $batches ) > 1;
+	$remove_duplicates = static function ( array &$ids ) {
+		sort( $ids );
+
+		$count = count( $ids );
+		$write = 0;
+		for ( $read = 0; $read < $count; $read++ ) {
+			if ( 0 === $write || $ids[ $read ] !== $ids[ $write - 1 ] ) {
+				$ids[ $write ] = $ids[ $read ];
+				++$write;
+			}
+		}
+
+		for ( $i = $write; $i < $count; $i++ ) {
+			array_pop( $ids );
+		}
+	};
+
+	$object_ids = [];
+
+	foreach ( $batches as $batch ) {
+		// An object attached to several terms of the batch would be returned once per term.
+		$distinct     = count( $batch ) > 1 ? 'DISTINCT ' : '';
+		$placeholders = implode( ', ', array_fill( 0, count( $batch ), '%d' ) );
+		$last_id      = 0;
+
+		do {
+			$page_size = $limit ? min( $chunk_size, $limit - count( $object_ids ) ) : $chunk_size;
+
+			// $distinct and $placeholders are fixed strings; every value goes through prepare().
+			// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+			$chunk = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$wpdb->prepare(
+					"SELECT {$distinct}tr.object_id FROM {$wpdb->term_relationships} AS tr
+					INNER JOIN {$wpdb->term_taxonomy} AS tt ON tr.term_taxonomy_id = tt.term_taxonomy_id
+					WHERE tt.term_id IN ( {$placeholders} ) AND tt.taxonomy = %s AND tr.object_id > %d
+					ORDER BY tr.object_id ASC LIMIT %d",
+					array_merge( $batch, [ $taxonomy, $last_id, $page_size ] )
+				)
+			);
+			// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+
+			foreach ( $chunk as $object_id ) {
+				$object_ids[] = (int) $object_id;
+			}
+
+			$chunk_count = count( $chunk );
+			$last_id     = (int) end( $chunk );
+
+			if ( $limit && count( $object_ids ) >= $limit ) {
+				// Repeats from earlier batches don't count towards the limit.
+				if ( $deduplicate ) {
+					$remove_duplicates( $object_ids );
+				}
+
+				if ( count( $object_ids ) >= $limit ) {
+					break 2;
+				}
+			}
+		} while ( $chunk_count === $page_size );
+	}
+
+	if ( $deduplicate ) {
+		$remove_duplicates( $object_ids );
+	}
+
+	return $object_ids;
+}
+
+/**
+ * Get when an index cleanup that failed should be tried again.
+ *
+ * Cleanups of the index that run in admin requests, like deleting documents left behind by deactivated
+ * features, are tried up to 5 times, waiting longer after each failure: 30 minutes, 2 hours, 12 hours, and 1 day.
+ *
+ * @since 5.3.7
+ * @param int $attempts Number of attempts made so far.
+ * @return int|false Timestamp of the next attempt, or false if the cleanup should not be tried again.
+ */
+function get_index_cleanup_next_attempt( int $attempts ) {
+	$delays = [ 30 * MINUTE_IN_SECONDS, 2 * HOUR_IN_SECONDS, 12 * HOUR_IN_SECONDS, DAY_IN_SECONDS ];
+
+	return isset( $delays[ $attempts - 1 ] ) ? time() + $delays[ $attempts - 1 ] : false;
+}
+
+/**
+ * Get the index cleanups that failed for good, and need a full sync.
+ *
+ * @since 5.3.7
+ * @return array Site IDs, keyed by cleanup.
+ */
+function get_failed_index_cleanups(): array {
+	$failed = get_option( 'ep_failed_index_cleanups', [] );
+
+	return is_array( $failed ) ? $failed : [];
+}
+
+/**
+ * Record that an index cleanup failed for good on a site, and needs a full sync.
+ *
+ * @since 5.3.7
+ * @param string $cleanup Cleanup name.
+ * @param int    $blog_id Site ID.
+ */
+function add_failed_index_cleanup( string $cleanup, int $blog_id ) {
+	$failed = get_failed_index_cleanups();
+
+	$failed[ $cleanup ]   = $failed[ $cleanup ] ?? [];
+	$failed[ $cleanup ][] = $blog_id;
+	$failed[ $cleanup ]   = array_values( array_unique( $failed[ $cleanup ] ) );
+
+	update_option( 'ep_failed_index_cleanups', $failed );
+}
+
+/**
+ * Forget the failed index cleanups of a site, after its posts index was deleted and recreated.
+ *
+ * @since 5.3.7
+ * @param int $blog_id Site ID.
+ */
+function remove_failed_index_cleanups( int $blog_id ) {
+	$failed = get_failed_index_cleanups();
+	if ( empty( $failed ) ) {
+		return;
+	}
+
+	foreach ( $failed as $cleanup => $blog_ids ) {
+		$failed[ $cleanup ] = array_values( array_diff( $blog_ids, [ $blog_id ] ) );
+		if ( empty( $failed[ $cleanup ] ) ) {
+			unset( $failed[ $cleanup ] );
+		}
+	}
+
+	if ( empty( $failed ) ) {
+		delete_option( 'ep_failed_index_cleanups' );
+		// Show the notice again if a cleanup fails in the future.
+		delete_option( 'ep_hide_index_cleanup_failed_notice' );
+		return;
+	}
+
+	update_option( 'ep_failed_index_cleanups', $failed );
 }

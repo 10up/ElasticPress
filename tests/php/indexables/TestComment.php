@@ -54,7 +54,7 @@ class TestComment extends BaseTestCase {
 	public function tear_down() {
 		parent::tear_down();
 
-		$this->deleteAllComments();
+		$this->delete_all_comments();
 
 		$this->fired_actions = array();
 	}
@@ -64,7 +64,7 @@ class TestComment extends BaseTestCase {
 	 *
 	 * @since 3.6.0
 	 */
-	public function deleteAllComments() {
+	public function delete_all_comments() {
 
 		foreach ( get_comments() as $comment ) {
 			wp_delete_comment( $comment->comment_ID, true );
@@ -78,9 +78,9 @@ class TestComment extends BaseTestCase {
 	 * @param bool $has_child Create child comment
 	 * @return array
 	 * @since 3.6.0
-	 * @group comments
+	 * @group comment
 	 */
-	public function createComments( $number = 4, $has_child = false ) {
+	public function create_comments( $number = 4, $has_child = false ) {
 		$parent_comment_id = 0;
 		$child_comment_id  = 0;
 		$comment_ids       = [];
@@ -128,9 +128,9 @@ class TestComment extends BaseTestCase {
 	 * Test a comment sync
 	 *
 	 * @since 3.6.0
-	 * @group comments
+	 * @group comment
 	 */
-	public function testCommentSync() {
+	public function test_comment_sync() {
 		add_action(
 			'ep_sync_comment_on_transition',
 			function () {
@@ -168,7 +168,7 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentSyncMeta() {
+	public function test_comment_sync_meta() {
 		$post_id = $this->ep_factory->post->create();
 
 		$comment_id = wp_insert_comment(
@@ -195,7 +195,7 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentSyncOnMetaUpdate() {
+	public function test_comment_sync_on_meta_update() {
 		$post_id = $this->ep_factory->post->create();
 
 		$comment_id = wp_insert_comment(
@@ -217,7 +217,7 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentSyncKill() {
+	public function test_comment_sync_kill() {
 		$post_id = $this->ep_factory->post->create();
 
 		$created_comment_id = wp_insert_comment(
@@ -251,9 +251,9 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testBasicCommentQuery() {
+	public function test_basic_comment_query() {
 
-		$this->createComments( 3 );
+		$this->create_comments( 3 );
 
 		// First try without ES and make sure everything is right.
 		$comments_query = new \WP_Comment_Query( [] );
@@ -305,8 +305,8 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentQueryNumber() {
-		$this->createComments();
+	public function test_comment_query_number() {
+		$this->create_comments();
 
 		$comments_query = new \WP_Comment_Query(
 			[
@@ -328,8 +328,8 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentQueryOffset() {
-		$this->createComments( 6 );
+	public function test_comment_query_offset() {
+		$this->create_comments( 6 );
 
 		$comments_query = new \WP_Comment_Query(
 			[
@@ -351,8 +351,8 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentQueryOrderCommentContent() {
-		$this->createComments();
+	public function test_comment_query_order_comment_content() {
+		$this->create_comments();
 
 		$comments_query = new \WP_Comment_Query(
 			[
@@ -391,8 +391,8 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentQueryOrderCommentPostType() {
-		$this->createComments();
+	public function test_comment_query_order_comment_post_type() {
+		$this->create_comments();
 
 		$comments_query = new \WP_Comment_Query(
 			[
@@ -412,8 +412,8 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentQueryOrderCommentID() {
-		$this->createComments();
+	public function test_comment_query_order_comment_id() {
+		$this->create_comments();
 
 		$comments_query = new \WP_Comment_Query(
 			[
@@ -455,7 +455,7 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentQueryOrderCommentPostID() {
+	public function test_comment_query_order_comment_post_id() {
 		$post_id_1 = $this->ep_factory->post->create();
 		$post_id_2 = $this->ep_factory->post->create();
 
@@ -510,9 +510,9 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentQueryIds() {
+	public function test_comment_query_ids() {
 
-		$created_comments = $this->createComments( 3 );
+		$created_comments = $this->create_comments( 3 );
 
 		$comments_query = new \WP_Comment_Query(
 			[
@@ -538,9 +538,9 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentQueryCount() {
+	public function test_comment_query_count() {
 
-		$this->createComments( 3 );
+		$this->create_comments( 3 );
 
 		$comments_query = new \WP_Comment_Query(
 			[
@@ -562,8 +562,8 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentQueryHierarchical() {
-		$created_comments = $this->createComments( 0, true );
+	public function test_comment_query_hierarchical() {
+		$created_comments = $this->create_comments( 0, true );
 
 		$comments_query = new \WP_Comment_Query(
 			[
@@ -603,7 +603,7 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentDelete() {
+	public function test_comment_delete() {
 		add_action(
 			'ep_sync_comment_on_transition',
 			function () {
@@ -660,9 +660,9 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentQueryPaged() {
+	public function test_comment_query_paged() {
 
-		$this->createComments( 7 );
+		$this->create_comments( 7 );
 
 		$comments_query = new \WP_Comment_Query(
 			[
@@ -683,7 +683,7 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentQueryAuthorEmail() {
+	public function test_comment_query_author_email() {
 		$post_id = $this->ep_factory->post->create();
 
 		$this->ep_factory->comment->create(
@@ -749,7 +749,7 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentQueryAuthorUrl() {
+	public function test_comment_query_author_url() {
 		$post_id = $this->ep_factory->post->create();
 
 		$this->ep_factory->comment->create(
@@ -816,7 +816,7 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentQueryUserId() {
+	public function test_comment_query_user_id() {
 		$current_user_id = get_current_user_id();
 
 		$post_id = $this->ep_factory->post->create();
@@ -878,7 +878,7 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentQueryAuthorIn() {
+	public function test_comment_query_author_in() {
 		$current_user_id   = get_current_user_id();
 		$another_author_id = $this->factory->user->create( array( 'role' => 'administrator' ) );
 
@@ -941,7 +941,7 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentQueryAuthorNotIn() {
+	public function test_comment_query_author_not_in() {
 		$current_user_id   = get_current_user_id();
 		$another_author_id = $this->factory->user->create( array( 'role' => 'administrator' ) );
 
@@ -997,8 +997,8 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentQueryCommentIn() {
-		$created_comments = $this->createComments();
+	public function test_comment_query_comment_in() {
+		$created_comments = $this->create_comments();
 
 		$test_comments = [ $created_comments['comment_ids'][0], $created_comments['comment_ids'][1] ];
 
@@ -1027,8 +1027,8 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentQueryCommentNotIn() {
-		$created_comments = $this->createComments( 5 );
+	public function test_comment_query_comment_not_in() {
+		$created_comments = $this->create_comments( 5 );
 
 		$test_comments = [ $created_comments['comment_ids'][0], $created_comments['comment_ids'][1] ];
 
@@ -1056,7 +1056,7 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentQueryDateQuery() {
+	public function test_comment_query_date_query() {
 
 		$post_id   = $this->ep_factory->post->create();
 		$in_range  = [];
@@ -1175,7 +1175,7 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentQueryKarma() {
+	public function test_comment_query_karma() {
 
 		$post_id   = $this->ep_factory->post->create();
 		$match     = [];
@@ -1240,7 +1240,7 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentQueryMeta() {
+	public function test_comment_query_meta() {
 
 		$post_id = $this->ep_factory->post->create();
 		$match   = [];
@@ -1300,7 +1300,7 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentQueryMetaQuery() {
+	public function test_comment_query_meta_query() {
 
 		$post_id = $this->ep_factory->post->create();
 		$match   = [];
@@ -1368,8 +1368,8 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentQueryParentIn() {
-		$created_comments = $this->createComments( 3, true );
+	public function test_comment_query_parent_in() {
+		$created_comments = $this->create_comments( 3, true );
 
 		$comments_query = new \WP_Comment_Query(
 			[
@@ -1395,8 +1395,8 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentQueryParentNotIn() {
-		$created_comments = $this->createComments( 3, true );
+	public function test_comment_query_parent_not_in() {
+		$created_comments = $this->create_comments( 3, true );
 
 		$comments_query = new \WP_Comment_Query(
 			[
@@ -1422,7 +1422,7 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentQueryPostAuthor() {
+	public function test_comment_query_post_author() {
 
 		$user_id_1 = $this->factory->user->create( array( 'role' => 'administrator' ) );
 		$user_id_2 = $this->factory->user->create( array( 'role' => 'administrator' ) );
@@ -1535,9 +1535,9 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentQueryPostId() {
-		$this->createComments();
-		$created_comments = $this->createComments( 3 );
+	public function test_comment_query_post_id() {
+		$this->create_comments();
+		$created_comments = $this->create_comments( 3 );
 
 		$comments_query = new \WP_Comment_Query(
 			[
@@ -1597,7 +1597,7 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentQueryPostStatus() {
+	public function test_comment_query_post_status() {
 
 		$post_id_1 = $this->ep_factory->post->create( [ 'post_status' => 'publish' ] );
 		$post_id_2 = $this->ep_factory->post->create( [ 'post_status' => 'draft' ] );
@@ -1669,7 +1669,7 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentQueryPostType() {
+	public function test_comment_query_post_type() {
 
 		$post_id_1 = $this->ep_factory->post->create( [ 'post_type' => 'post' ] );
 		$post_id_2 = $this->ep_factory->post->create( [ 'post_type' => 'page' ] );
@@ -1746,7 +1746,7 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentQueryPostParent() {
+	public function test_comment_query_post_parent() {
 
 		$post_id_1 = $this->ep_factory->post->create( [ 'post_type' => 'page' ] );
 		$post_id_2 = $this->ep_factory->post->create(
@@ -1803,7 +1803,7 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentQuerySearch() {
+	public function test_comment_query_search() {
 		$post_id = $this->ep_factory->post->create();
 
 		$this->ep_factory->comment->create(
@@ -1873,7 +1873,7 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentQueryStatus() {
+	public function test_comment_query_status() {
 
 		$post_id = $this->ep_factory->post->create();
 		$user_id = $this->factory->user->create( array( 'role' => 'administrator' ) );
@@ -1985,7 +1985,7 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentQueryType() {
+	public function test_comment_query_type() {
 
 		$post_id = $this->ep_factory->post->create();
 
@@ -2073,7 +2073,7 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentQueryPostName() {
+	public function test_comment_query_post_name() {
 
 		$post_id = $this->ep_factory->post->create(
 			[
@@ -2134,7 +2134,7 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testWooCommerceReviewIndexing() {
+	public function test_woocommerce_review_indexing() {
 		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
 		ElasticPress\Features::factory()->setup_features();
 
@@ -2178,7 +2178,7 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentIndexableQueryDb() {
+	public function test_comment_indexable_query_db() {
 		ElasticPress\Features::factory()->deactivate_feature( 'woocommerce' );
 
 		$post_id = $this->ep_factory->post->create();
@@ -2389,7 +2389,7 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentIndexableQueryDbWithWooCommerceFeatureEnabled() {
+	public function test_comment_indexable_query_db_with_woocommerce_feature_enabled() {
 		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
 		ElasticPress\Features::factory()->setup_features();
 
@@ -2438,7 +2438,7 @@ class TestComment extends BaseTestCase {
 	 * @since 3.6.0
 	 * @group comment
 	 */
-	public function testCommentIndexableQueryDbWithOrderNote() {
+	public function test_comment_indexable_query_db_with_order_note() {
 		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
 		ElasticPress\Features::factory()->setup_features();
 
@@ -2507,9 +2507,9 @@ class TestComment extends BaseTestCase {
 	 * Check if a not allowed comment type is not indexed
 	 *
 	 * @since 3.6.0
-	 * @group comments
+	 * @group comment
 	 */
-	public function testCommentSyncOrderNote() {
+	public function test_comment_sync_order_note() {
 		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
 		ElasticPress\Features::factory()->setup_features();
 
@@ -2544,9 +2544,9 @@ class TestComment extends BaseTestCase {
 	 * when meta is updated.
 	 *
 	 * @since 3.6.0
-	 * @group comments
+	 * @group comment
 	 */
-	public function testCommentSyncOrderNoteWithMeta() {
+	public function test_comment_sync_order_note_with_meta() {
 		ElasticPress\Features::factory()->activate_feature( 'woocommerce' );
 		ElasticPress\Features::factory()->setup_features();
 
@@ -2583,9 +2583,9 @@ class TestComment extends BaseTestCase {
 	 * When the Protected Content is enabled unapproved comments will be indexed.
 	 *
 	 * @since 3.6.0
-	 * @group comments
+	 * @group comment
 	 */
-	public function testCommentIndexingWithProtectedContentEnabled() {
+	public function test_comment_indexing_with_protected_content_enabled() {
 		ElasticPress\Features::factory()->activate_feature( 'protected_content' );
 		ElasticPress\Features::factory()->setup_features();
 
@@ -2626,7 +2626,7 @@ class TestComment extends BaseTestCase {
 	 * Test if the mapping applies the ep_stop filter correctly
 	 *
 	 * @since 4.7.0
-	 * @group comments
+	 * @group comment
 	 */
 	public function test_mapping_ep_stop_filter() {
 		$indexable      = ElasticPress\Indexables::factory()->get( 'comment' );
@@ -2704,5 +2704,305 @@ class TestComment extends BaseTestCase {
 		$comments = $comments_query->get_comments();
 		$this->assertEquals( $comment_1_id, $comments[0]->comment_ID );
 		$this->assertEquals( $comment_2_id, $comments[1]->comment_ID );
+	}
+
+	/**
+	 * Test that comment moderation by users without `moderate_comments`, and by no user, reaches the index.
+	 *
+	 * Authors can unapprove or trash comments on their own posts, and cron jobs (spam checks, deleting old
+	 * trashed comments) run without a user. Before, those comments stayed in the index as approved.
+	 *
+	 * @since 5.3.7
+	 * @group comment
+	 */
+	public function test_comment_moderation_without_moderate_comments_reaches_the_index() {
+		$indexable = ElasticPress\Indexables::factory()->get( 'comment' );
+
+		$author_id = $this->factory->user->create( [ 'role' => 'author' ] );
+		$post_id   = $this->ep_factory->post->create( [ 'post_author' => $author_id ] );
+
+		$comment_ids = [];
+		foreach ( [ 'unapproved', 'trashed', 'spam', 'deleted' ] as $name ) {
+			$comment_ids[ $name ] = wp_insert_comment(
+				[
+					'comment_content'  => "{$name} comment",
+					'comment_post_ID'  => $post_id,
+					'comment_approved' => 1,
+				]
+			);
+			$indexable->index( $comment_ids[ $name ], true );
+		}
+
+		ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		foreach ( $comment_ids as $comment_id ) {
+			$this->assertNotEmpty( $indexable->get( $comment_id ) );
+		}
+
+		// The author of the post.
+		wp_set_current_user( $author_id );
+		$this->assertFalse( current_user_can( 'moderate_comments' ) );
+		$this->assertTrue( current_user_can( 'edit_comment', $comment_ids['unapproved'] ) );
+
+		wp_set_comment_status( $comment_ids['unapproved'], 'hold' );
+		wp_trash_comment( $comment_ids['trashed'] );
+
+		// No user, like in cron jobs.
+		wp_set_current_user( 0 );
+
+		wp_spam_comment( $comment_ids['spam'] );
+		wp_delete_comment( $comment_ids['deleted'], true );
+
+		ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		foreach ( $comment_ids as $name => $comment_id ) {
+			$this->assertEmpty( $indexable->get( $comment_id ), "The {$name} comment is still in the index." );
+		}
+	}
+
+	/**
+	 * Test that the comments of a post are synced when the post moves in or out of an indexable status.
+	 *
+	 * Comments are indexed with the status of their post. Before, the comments of a post that was
+	 * unpublished or trashed stayed in the index as comments of a published post.
+	 *
+	 * @since 5.3.7
+	 * @group comment
+	 */
+	public function test_post_status_changes_sync_its_comments() {
+		$indexable    = ElasticPress\Indexables::factory()->get( 'comment' );
+		$sync_manager = $indexable->sync_manager;
+
+		$post_id     = $this->ep_factory->post->create();
+		$comment_ids = [];
+		foreach ( [ 1, 2 ] as $number ) {
+			$comment_ids[] = wp_insert_comment(
+				[
+					'comment_content'  => "Comment {$number}",
+					'comment_post_ID'  => $post_id,
+					'comment_approved' => 1,
+				]
+			);
+		}
+
+		$index_comments = function () use ( $indexable, $sync_manager, $comment_ids ) {
+			$sync_manager->reset_sync_queue();
+			foreach ( $comment_ids as $comment_id ) {
+				$indexable->index( $comment_id, true );
+			}
+			ElasticPress\Elasticsearch::factory()->refresh_indices();
+		};
+
+		$assert_not_indexed = function ( $message ) use ( $indexable, $comment_ids ) {
+			ElasticPress\Elasticsearch::factory()->refresh_indices();
+			foreach ( $comment_ids as $comment_id ) {
+				$this->assertEmpty( $indexable->get( $comment_id ), $message );
+			}
+		};
+
+		$assert_queued = function ( $message ) use ( $sync_manager, $comment_ids ) {
+			$this->assertEqualsCanonicalizing( $comment_ids, array_keys( $sync_manager->get_sync_queue() ), $message );
+		};
+
+		// Unpublished: removed.
+		$index_comments();
+		wp_update_post(
+			[
+				'ID'          => $post_id,
+				'post_status' => 'draft',
+			]
+		);
+		$assert_not_indexed( 'Comments of a draft are still in the index.' );
+
+		// Published again: queued to be indexed.
+		$sync_manager->reset_sync_queue();
+		wp_update_post(
+			[
+				'ID'          => $post_id,
+				'post_status' => 'publish',
+			]
+		);
+		$assert_queued( 'Comments of a republished post were not queued.' );
+
+		// Trashed: removed.
+		$index_comments();
+		wp_trash_post( $post_id );
+		$assert_not_indexed( 'Comments of a trashed post are still in the index.' );
+
+		// Restored as published: queued after WordPress restores the comments.
+		$sync_manager->reset_sync_queue();
+		$restore_as_published = function () {
+			return 'publish';
+		};
+		add_filter( 'wp_untrash_post_status', $restore_as_published );
+		wp_untrash_post( $post_id );
+		remove_filter( 'wp_untrash_post_status', $restore_as_published );
+
+		$assert_queued( 'Comments of a restored post were not queued.' );
+	}
+
+	/**
+	 * Test that syncing a post's comments follows the Content Items per Index Cycle.
+	 *
+	 * Removing the comments is always done, in requests of that size. Indexing them again is skipped if
+	 * there are more comments than that (like the posts of an edited term), unless a filter says otherwise.
+	 *
+	 * @since 5.3.7
+	 * @group comment
+	 */
+	public function test_post_comments_sync_follows_items_per_cycle() {
+		$indexable    = ElasticPress\Indexables::factory()->get( 'comment' );
+		$sync_manager = $indexable->sync_manager;
+
+		$one_per_cycle = function () {
+			return 1;
+		};
+		add_filter( 'ep_index_default_per_page', $one_per_cycle );
+
+		$post_id     = $this->ep_factory->post->create();
+		$comment_ids = [];
+		foreach ( [ 1, 2 ] as $number ) {
+			$comment_ids[] = wp_insert_comment(
+				[
+					'comment_content'  => "Comment {$number}",
+					'comment_post_ID'  => $post_id,
+					'comment_approved' => 1,
+				]
+			);
+		}
+		foreach ( $comment_ids as $comment_id ) {
+			$indexable->index( $comment_id, true );
+		}
+		ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		$bulk_requests = 0;
+		$count_bulk    = function ( $path ) use ( &$bulk_requests ) {
+			++$bulk_requests;
+			return $path;
+		};
+		add_filter( 'ep_bulk_index_request_path', $count_bulk );
+
+		// Unpublished: all removed, one comment per request.
+		$set_status = function ( $status ) use ( $post_id ) {
+			wp_update_post(
+				[
+					'ID'          => $post_id,
+					'post_status' => $status,
+				]
+			);
+		};
+
+		$set_status( 'draft' );
+		ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		$this->assertSame( 2, $bulk_requests );
+		foreach ( $comment_ids as $comment_id ) {
+			$this->assertEmpty( $indexable->get( $comment_id ) );
+		}
+
+		// Published again: more comments than items per cycle, so they are left for the next sync.
+		$sync_manager->reset_sync_queue();
+		$set_status( 'publish' );
+		$this->assertEmpty( $sync_manager->get_sync_queue() );
+
+		// Unless the filter says otherwise.
+		$set_status( 'draft' );
+		add_filter( 'ep_skip_action_sync_post_comments', '__return_false' );
+		$sync_manager->reset_sync_queue();
+		$set_status( 'publish' );
+		$this->assertEqualsCanonicalizing( $comment_ids, array_keys( $sync_manager->get_sync_queue() ) );
+
+		remove_filter( 'ep_skip_action_sync_post_comments', '__return_false' );
+		remove_filter( 'ep_bulk_index_request_path', $count_bulk );
+		remove_filter( 'ep_index_default_per_page', $one_per_cycle );
+	}
+
+	/**
+	 * Test that, with Protected Content, comments of a post that is unpublished do not stay indexed as public.
+	 *
+	 * With Protected Content, drafts are indexable too, so the comments are indexed again with the new post
+	 * status. If there are more comments than the Content Items per Index Cycle, they are removed instead.
+	 *
+	 * @since 5.3.7
+	 * @group comment
+	 */
+	public function test_post_status_changes_sync_its_comments_with_protected_content() {
+		ElasticPress\Features::factory()->activate_feature( 'protected_content' );
+		ElasticPress\Features::factory()->setup_features();
+
+		$indexable    = ElasticPress\Indexables::factory()->get( 'comment' );
+		$sync_manager = $indexable->sync_manager;
+
+		$post_id     = $this->ep_factory->post->create();
+		$comment_ids = [];
+		foreach ( [ 1, 2 ] as $number ) {
+			$comment_ids[] = wp_insert_comment(
+				[
+					'comment_content'  => "Comment {$number}",
+					'comment_post_ID'  => $post_id,
+					'comment_approved' => 1,
+				]
+			);
+		}
+
+		$index_comments = function () use ( $indexable, $sync_manager, $comment_ids ) {
+			$sync_manager->reset_sync_queue();
+			foreach ( $comment_ids as $comment_id ) {
+				$indexable->index( $comment_id, true );
+			}
+			ElasticPress\Elasticsearch::factory()->refresh_indices();
+		};
+
+		$set_status = function ( $status ) use ( $post_id ) {
+			wp_update_post(
+				[
+					'ID'          => $post_id,
+					'post_status' => $status,
+				]
+			);
+		};
+
+		// Unpublished: indexed again with the draft status, so public comment queries do not return them.
+		$index_comments();
+		$set_status( 'draft' );
+		$this->assertEqualsCanonicalizing( $comment_ids, array_keys( $sync_manager->get_sync_queue() ) );
+
+		$sync_manager->index_sync_queue();
+		ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		foreach ( $comment_ids as $comment_id ) {
+			$this->assertSame( 'draft', $indexable->get( $comment_id )['comment_post_status'] );
+		}
+
+		$public_comments = ( new \WP_Comment_Query() )->query(
+			[
+				'ep_integrate' => true,
+				'post_status'  => 'publish',
+				'post_id'      => $post_id,
+			]
+		);
+		$this->assertEmpty( $public_comments );
+
+		// Published again: queued to be indexed.
+		$sync_manager->reset_sync_queue();
+		$set_status( 'publish' );
+		$this->assertEqualsCanonicalizing( $comment_ids, array_keys( $sync_manager->get_sync_queue() ) );
+
+		// Unpublished with more comments than items per cycle: removed instead of indexed again.
+		$one_per_cycle = function () {
+			return 1;
+		};
+		add_filter( 'ep_index_default_per_page', $one_per_cycle );
+
+		$index_comments();
+		$set_status( 'private' );
+		ElasticPress\Elasticsearch::factory()->refresh_indices();
+
+		$this->assertEmpty( $sync_manager->get_sync_queue() );
+		foreach ( $comment_ids as $comment_id ) {
+			$this->assertEmpty( $indexable->get( $comment_id ) );
+		}
+
+		remove_filter( 'ep_index_default_per_page', $one_per_cycle );
 	}
 }
