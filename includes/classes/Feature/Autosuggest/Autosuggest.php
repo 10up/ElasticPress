@@ -997,7 +997,7 @@ class Autosuggest extends Feature {
 				'default' => '0',
 				'key'     => 'enable_admin_autosuggest',
 				'help'    => __( 'Adds autosuggest to admin search fields such as the post list table. Requires a publicly accessible autosuggest endpoint or ElasticPress.io.', 'elasticpress' ),
-				'label'   => __( 'Enable autosuggest in the WordPress admin', 'elasticpress' ),
+				'label'   => __( 'Use autosuggest in the WordPress admin', 'elasticpress' ),
 				'type'    => 'checkbox',
 			],
 		];
