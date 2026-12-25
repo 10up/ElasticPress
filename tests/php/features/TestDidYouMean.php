@@ -676,8 +676,10 @@ class TestDidYouMean extends BaseTestCase {
 
 	/**
 	 * Tests that get_suggestion returns false when the current search term already has results.
+	 *
+	 * @group did-you-mean
 	 */
-	public function testGetSuggestionNotShownWhenResultsExist() {
+	public function test_get_suggestion_not_shown_when_results_exist() {
 		$this->ep_factory->post->create( [ 'post_content' => 'Shirt product' ] );
 		$this->ep_factory->post->create( [ 'post_content' => 'Shift product' ] );
 
@@ -696,8 +698,10 @@ class TestDidYouMean extends BaseTestCase {
 
 	/**
 	 * Tests that `ep_suggestion_suppress_when_results_exist` filter can restore the suggestion when results exist.
+	 *
+	 * @group did-you-mean
 	 */
-	public function testGetSuggestionSuppressWhenResultsExistFilter() {
+	public function test_get_suggestion_suppress_when_results_exist_filter() {
 		$query                        = new \WP_Query(
 			[
 				's' => 'shirt',
@@ -725,8 +729,10 @@ class TestDidYouMean extends BaseTestCase {
 
 	/**
 	 * Tests that get_suggestion returns false when the top suggestion matches the original term.
+	 *
+	 * @group did-you-mean
 	 */
-	public function testGetSuggestionNotShownWhenTopSuggestionMatchesOriginalTerm() {
+	public function test_get_suggestion_not_shown_when_top_suggestion_matches_original_term() {
 		$query                        = new \WP_Query(
 			[
 				's' => 'shirt',
@@ -748,8 +754,10 @@ class TestDidYouMean extends BaseTestCase {
 
 	/**
 	 * Tests that get_suggestion returns false when the top suggestion matches the original term with different casing.
+	 *
+	 * @group did-you-mean
 	 */
-	public function testGetSuggestionNotShownWhenTopSuggestionMatchesOriginalTermCaseInsensitive() {
+	public function test_get_suggestion_not_shown_when_top_suggestion_matches_original_term_case_insensitive() {
 		$query                        = new \WP_Query(
 			[
 				's' => 'shirt',
