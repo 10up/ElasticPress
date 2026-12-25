@@ -7,13 +7,16 @@ on:
   release:
     types: [published]
 
+permissions:
+  contents: read
+
 jobs:
   tag:
     name: New release
     runs-on: ubuntu-latest
     steps:
     - name: Checkout code
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
 
     - name: WordPress Plugin Deploy
       if: "! github.event.release.prerelease"

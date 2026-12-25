@@ -54,6 +54,26 @@ export const replaceGlobally = (string, term, replacement) => {
 };
 
 /**
+ * Escape a string to be used as HTML text or as a quoted attribute value.
+ *
+ * @since 5.3.7
+ * @param {string} str The string to escape.
+ * @returns {string} The escaped string.
+ */
+export const escapeHTML = (str) =>
+	String(str).replace(
+		/[&<>"']/g,
+		(char) =>
+			({
+				'&': '&amp;',
+				'<': '&lt;',
+				'>': '&gt;',
+				'"': '&quot;',
+				"'": '&#039;',
+			})[char],
+	);
+
+/**
  * Escapes double quotes for specific data-attr
  *
  * @param {string} str The provided string containing double quotes

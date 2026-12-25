@@ -139,14 +139,16 @@ function fetchResults(inputElement) {
 	if (hasMinimumLength(inputElement)) {
 		const widget = findAncestorByClass(inputElement, 'ep-widget-search-comments');
 		const postTypeElement = widget.querySelector('.ep-widget-search-comments-post-type');
-		const postTypeQueryParameter = postTypeElement?.value
-			? `&post_type=${postTypeElement.value.trim()}`
-			: '';
+		const url = new URL(window.epc.restApiEndpoint, window.location.href);
+
+		url.searchParams.set('s', inputElement.value.trim());
+
+		if (postTypeElement?.value) {
+			url.searchParams.set('post_type', postTypeElement.value.trim());
+		}
 
 		setIsLoading(true, inputElement);
-		return fetch(
-			`${window.epc.restApiEndpoint}?s=${inputElement.value.trim()}${postTypeQueryParameter}`,
-		)
+		return fetch(url.toString())
 			.then((response) => {
 				if (!response.ok) {
 					throw response;
