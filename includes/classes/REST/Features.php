@@ -74,6 +74,8 @@ class Features {
 			];
 
 			if ( method_exists( $feature, 'sanitize_settings_callback' ) ) {
+				// A custom sanitize callback turns off the default schema validation, so ask for it here.
+				$args[ $feature->slug ]['validate_callback'] = 'rest_validate_request_arg';
 				$args[ $feature->slug ]['sanitize_callback'] = [ $feature, 'sanitize_settings_callback' ];
 			}
 		}
