@@ -34,7 +34,14 @@ class IndexableContent extends AjaxReport {
 	 * @return array
 	 */
 	public function get_groups_ajax(): array {
-		return $this->get_indexable_content_groups();
+		// AJAX requests do not set the `status-report` screen, required to list the meta keys stored in the database.
+		add_filter( 'ep_post_meta_keys_db_per_post_type_allowed_screen', '__return_true' );
+
+		$groups = $this->get_indexable_content_groups();
+
+		remove_filter( 'ep_post_meta_keys_db_per_post_type_allowed_screen', '__return_true' );
+
+		return $groups;
 	}
 
 	/**

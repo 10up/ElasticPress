@@ -27,6 +27,11 @@ abstract class Report {
 	/**
 	 * Return the report group(s) of fields
 	 *
+	 * Each group has a `title` and `fields`. Each field has a `label`, a `value`, and
+	 * optionally a `description`. String values are displayed as text. Since 5.3.7,
+	 * fields that need HTML in their value have to set `allow_html` to true, and
+	 * their value is passed through `wp_kses_post()`.
+	 *
 	 * @return array
 	 */
 	abstract public function get_groups(): array;

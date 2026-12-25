@@ -1,8 +1,8 @@
 === ElasticPress ===
 Contributors: 10up, tlovett1, vhauri, tott, felipeelia, oscarssanchez, cmmarslender
 Tags:         performance, search, elasticsearch, fuzzy, related posts
-Tested up to: 7.0
-Stable tag:   5.3.3
+Tested up to: 7.2
+Stable tag:   5.3.7
 License:      GPLv2 or later
 License URI:  https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -78,6 +78,185 @@ For sure! Feel free to submit ideas or feedback in general to our [GitHub repo](
 5. Instant Results modal
 
 == Changelog ==
+
+= 5.3.7 - 2026-12-03 =
+
+**This is a security release.** It fixes the following issue and hardens several other areas of the plugin. Updating is strongly recommended.
+
+* **Custom Search Results:** A crafted post title could make an administrator who opened it in the Custom Search Results editor send unintended requests to the WordPress REST API.
+
+__Added:__
+
+* Content indexed by a feature is deleted from the Elasticsearch index when the feature, or the setting that indexed it, is turned off (can be skipped with the new `ep_post_unindexable_documents_query` filter). Content left behind by features turned off before this version is deleted the first time an administrator opens the dashboard after the update. If the deletion keeps failing, a notice asks for a full sync. Props [@felipeelia](https://github.com/felipeelia).
+
+__Changed:__
+
+* Only `orderby` values supported by WordPress, searchable or faceted meta fields, and values allowed with the new `ep_allowed_request_orderby` filter are accepted from the URL in the main query. Sites that let visitors sort by other Elasticsearch fields through the URL need to allow them with the filter. Props [@felipeelia](https://github.com/felipeelia).
+* Taxonomy filters from the URL only apply to taxonomies that can be used as facets. Props [@felipeelia](https://github.com/felipeelia).
+* Did You Mean only suggests terms found in content the search can return (adjustable with the new `ep_search_suggestion_collate` filter), and its output is escaped. Props [@felipeelia](https://github.com/felipeelia).
+* The Related Posts REST endpoints only return related posts for posts the current user can read, return a 404 for posts that do not exist, and return at most 100 posts. Props [@felipeelia](https://github.com/felipeelia).
+* Protected Content stores a placeholder instead of the post password in the index. Posts already in the index are updated the first time an administrator opens the dashboard after the update. If that keeps failing, a notice asks for a full sync. Props [@felipeelia](https://github.com/felipeelia).
+
+__Deprecated:__
+
+* The `ep_save_feature` AJAX action. Use the `elasticpress/v1/features` REST endpoint instead. Props [@felipeelia](https://github.com/felipeelia).
+
+__Fixed:__
+
+* Dynamic bulk indexing sending a failed request's documents again with every later request, which could repeat forever. Props [@rebeccahum](https://github.com/rebeccahum).
+* Syncs counting the objects to sync again for every batch, which made each batch slow on large sites, and ending before objects that became indexable while they ran. Props [@rebeccahum](https://github.com/rebeccahum).
+* Invalid markup in the Related Posts block wrapper. Props [@felipeelia](https://github.com/felipeelia).
+* The legacy `epDataFilter` global not being applied to Autosuggest results. Props [@felipeelia](https://github.com/felipeelia).
+* `Authorization: undefined` header sent in Instant Results requests. Props [@felipeelia](https://github.com/felipeelia).
+* Fatal error when a facet parameter is sent as an array in the URL. Props [@felipeelia](https://github.com/felipeelia).
+* Instant Results crashing when the URL contains an unknown post type. Props [@felipeelia](https://github.com/felipeelia).
+* Requests to Elasticsearch dropping the URL's query parameters after the first one. Props [@felipeelia](https://github.com/felipeelia).
+* Syncs started from the dashboard reporting a different method in the first request (`dashboard`) than in the following ones (`web`). Props [@felipeelia](https://github.com/felipeelia).
+* "Exclude from search results" not applied to Instant Results (regression in 5.3.0) and to searches that fall back to MySQL. Props [@felipeelia](https://github.com/felipeelia).
+* Comments not removed from the index when moderated by users without `moderate_comments` or without a logged-in user, and not synced when their post is unpublished, trashed, or restored (adjustable with the new `ep_skip_action_sync_post_comments` filter). Props [@felipeelia](https://github.com/felipeelia).
+* Distinct meta keys missing from the Status Report. Props [@felipeelia](https://github.com/felipeelia).
+
+__Security:__
+
+* Encode the search term in the Custom Search Results preview request, preventing cross-site request forgery. Props [Santh](https://santh.dev/), [@felipeelia](https://github.com/felipeelia), and [@jeffpaul](https://github.com/jeffpaul).
+* Improved capability checks in admin request handlers and REST endpoints. Props [@felipeelia](https://github.com/felipeelia).
+* Mask credentials included in the Elasticsearch host URL wherever it is displayed. Props [@felipeelia](https://github.com/felipeelia).
+* The Sync REST endpoint only accepts its declared parameters. Props [@felipeelia](https://github.com/felipeelia).
+* Status Report values are displayed as text (fields can opt in to HTML with the new `allow_html` option), report messages are sanitized, and hidden feature settings are validated when saved. Props [@felipeelia](https://github.com/felipeelia).
+* Meta facets only list values of content the user can see, and facet blocks only render previews in the block editor. Props [@felipeelia](https://github.com/felipeelia).
+* Autosuggest and Instant Results only display inline formatting HTML in post titles (adjustable with the new `ep.titleAllowedHTML` JS filter), and highlight search terms without changing the HTML. Props [@felipeelia](https://github.com/felipeelia).
+* Bumped `fast-xml-parser` from 5.11.2 to 5.12.0. Props [@dependabot](https://github.com/dependabot).
+
+__Developer:__
+
+* Allow the WordPress version checker workflow to open issues. Props [@felipeelia](https://github.com/felipeelia).
+* Fixed flaky Instant Results e2e tests. Props [@felipeelia](https://github.com/felipeelia).
+* Fixed e2e test failures on WordPress latest. Props [@felipeelia](https://github.com/felipeelia).
+* Fixed e2e tests on WordPress 7.2. Props [@felipeelia](https://github.com/felipeelia).
+* Added a missing security contributor to the credits. Props [@jeffpaul](https://github.com/jeffpaul).
+
+= 5.3.6 - 2026-11-11 =
+
+**This release includes a security fix:**
+
+* **Status Report:** An unauthenticated visitor could store a script, through the `orderby` parameter, that ran when an administrator opened the Failed Queries report.
+
+__Added:__
+
+* `$source_includes` parameter to `Elasticsearch::get_documents()`, to fetch only some fields of each document. Props [@felipeelia](https://github.com/felipeelia).
+* `ep_pre_prepare_documents` action, fired once before a batch of documents is prepared to be indexed. Props [@felipeelia](https://github.com/felipeelia).
+* Feature settings `requires_fields` conditions accept a list of values. Props [@felipeelia](https://github.com/felipeelia).
+* Feature settings field groups can be collapsible (`collapsible`, `initialOpen`) and show a status badge (`badge`). Props [@felipeelia](https://github.com/felipeelia).
+* `combobox` field type for feature settings. Props [@felipeelia](https://github.com/felipeelia).
+* `ep.Features.Control` JS filter to render custom feature settings fields, and `ep_settings_field_types` filter with `ElasticPress\Utils\get_settings_field_types()` to check the available field types. Props [@felipeelia](https://github.com/felipeelia).
+* File, line, and stack trace of errors thrown while preparing documents, shown by `wp elasticpress sync --show-errors` and in the Sync page Errors tab, and written to the PHP error log when `WP_DEBUG` and `WP_DEBUG_LOG` are on. Props [@anjulahettige](https://github.com/anjulahettige).
+
+__Fixed:__
+
+* Memory exhaustion when preparing term documents for terms with a large number of objects, by fetching object IDs in chunks (filterable with the new `ep_term_object_ids_chunk_size` filter). Props [@rebeccahum](https://github.com/rebeccahum).
+* PHP warning `Undefined array key "total"` when a query sets `track_total_hits` to `false`. Props [@renatonascalves](https://github.com/renatonascalves).
+* Memory exhaustion when editing a term attached to a large number of posts, by fetching its object IDs in chunks. Props [@rebeccahum](https://github.com/rebeccahum).
+* Posts of child terms not being reindexed when editing a parent term, on sites where term IDs and term taxonomy IDs differ. Props [@rebeccahum](https://github.com/rebeccahum).
+* `wp elasticpress sync --nobulk` reports objects that fail to prepare as errors instead of counting them as indexed. Props [@anjulahettige](https://github.com/anjulahettige).
+* WooCommerce taxonomy query vars with comma-separated terms (e.g. `product_cat=a,b`) treated as a single slug. Props [@yograj-vijay-yadav](https://github.com/yograj-vijay-yadav).
+* Sync starting over, or never ending, when a batch comes back empty before the offset reaches the total. Props [@rebeccahum](https://github.com/rebeccahum).
+* Instant Results search template not saved after a sync started from the dashboard on single sites. Props [@burhandodhy](https://github.com/burhandodhy).
+* HTML markup in the `aria-label` of Filter by Post Type and Filter by Metadata links when term counts are displayed. Props [@burhandodhy](https://github.com/burhandodhy).
+
+__Security:__
+
+* Escape Elasticsearch errors and query log values in the Failed Queries report of the Status Report, preventing stored cross-site scripting via the `orderby` parameter. Props Duc Manh, [Huseyin Mertoglu](https://huseyinmertoglu.com/), [@felipeelia](https://github.com/felipeelia), and [@jeffpaul](https://github.com/jeffpaul).
+* Updated Node.js to v26.11.0 and the npm packages to their latest versions. Props [@ZacharyRener](https://github.com/ZacharyRener).
+* Bumped `fast-uri` from 3.1.7 to 3.1.8 (CVE-2026-86472). Props [@ZacharyRener](https://github.com/ZacharyRener).
+* Bumped `compression` from 1.8.1 to 1.8.2, `follow-redirects` from 1.16.0 to 1.16.3, `http-cache-semantics` from 4.2.0 to 4.3.0, `proxy-addr` from 2.0.7 to 2.0.8, `shell-quote` from 1.10.0 to 1.12.0, `simple-git` from 3.36.0 to 4.0.2, and `source-map-js` from 1.2.1 to 1.2.2. Props [@dependabot](https://github.com/dependabot).
+* Bumped `launch-editor` from 2.14.1 to 2.14.2, `markdown-it` from 14.3.2 to 14.3.3, `postcss-selector-parser` from 6.1.4 to 6.1.5 and from 7.1.5 to 7.1.7, and `serialize-javascript` from 7.1.0 to 7.1.4. Props [@dependabot](https://github.com/dependabot).
+* Explicit `permissions` on GitHub workflows, following code scanning alerts. Props [@jeffpaul](https://github.com/jeffpaul).
+
+__Developer:__
+
+* Pre-commit hook and `composer lint` check the test suite against PHP 8.2+, matching CI. Props [@felipeelia](https://github.com/felipeelia).
+* Fixed the privileged e2e workflow, which now shows its result as a commit status on the pull request. Props [@felipeelia](https://github.com/felipeelia).
+* Stage `elasticpress-playwright-utils` releases from CI, to be approved before they are published to npm. Props [@felipeelia](https://github.com/felipeelia).
+* The e2e WP-CLI wrapper no longer loads the wp-env config, and calls api.wordpress.org, on every command. Props [@felipeelia](https://github.com/felipeelia).
+* Test methods renamed to snake_case, a `@group` on every test, and PHPCS sniffs to keep it that way. Props [@felipeelia](https://github.com/felipeelia).
+* Faster and more reliable e2e tests. Props [@felipeelia](https://github.com/felipeelia).
+* Bumped `phpunit/phpunit` from 9.6.22 to 9.6.33, `composer/composer` from 2.10.1 to 2.11.1, `league/flysystem` from 3.29.1 to 3.36.0, `phpcsstandards/phpcsutils` from 1.1.3 to 1.2.3, `squizlabs/php_codesniffer` from 3.13.5 to 3.13.6, and `wp-coding-standards/wpcs` from 3.1.0 to 3.4.1. Props [@dependabot](https://github.com/dependabot).
+
+= 5.3.5 - 2026-09-10 =
+
+**This is a security release** addressing two issues in specific configurations:
+
+* **Protected Content:** If the feature is active, Authors filtering the admin list by private status could see other authors' private posts.
+* **Comments:** If the feature is active and the site has password-protected posts, anonymous comment search could return those comments.
+
+__Fixed:__
+
+* Prevent an array-to-string conversion warning in Custom Search Results when post terms are not a string. Props [@burhandodhy](https://github.com/burhandodhy) and [@leedxw](https://github.com/leedxw).
+
+__Security:__
+
+* Prevent an explicit private-status filter in the admin post list from exposing other authors' private posts, including custom private statuses, to users without `read_private_posts`. Props [@Zyy0530](https://github.com/Zyy0530), [@lzhou1110](https://github.com/lzhou1110), [@Str1ckl4nd](https://github.com/Str1ckl4nd), [@mauriceng98](https://github.com/mauriceng98), [@7thParkk](https://github.com/7thParkk), [@felipeelia](https://github.com/felipeelia), and [@jeffpaul](https://github.com/jeffpaul).
+* Prevent the Comments REST search from disclosing approved comments on password-protected posts to unauthenticated visitors. Props [@mrglwglwgl](https://github.com/mrglwglwgl) and [@felipeelia](https://github.com/felipeelia).
+* Bumped `postcss-selector-parser` from 7.1.0 to 7.1.5. Props [@dependabot](https://github.com/dependabot).
+* Bumped `fast-uri` from 3.1.5 to 3.1.7. Props [@dependabot](https://github.com/dependabot).
+
+__Developer:__
+
+* Update `@wordpress/env` from 11.13.0 to 11.15.0. Props [@felipeelia](https://github.com/felipeelia).
+
+= 5.3.4 - 2026-08-27 =
+
+__Added:__
+
+* `ep_instant_results_excluded_post_types` filter to exclude post types from Instant Results facets and search results. Props [@Sidsector9](https://github.com/Sidsector9) and [@feliciaoctocog](https://github.com/feliciaoctocog).
+* `ep_instant_results_excluded_term_ids` filter to exclude taxonomy terms from Instant Results facets. Props [@Sidsector9](https://github.com/Sidsector9) and [@feliciaoctocog](https://github.com/feliciaoctocog).
+
+__Changed:__
+
+* Hide the Subscription Token value in the Settings page. Props [@faisalahammad](https://github.com/faisalahammad) and [@felipeelia](https://github.com/felipeelia).
+
+__Fixed:__
+
+* Correct WooCommerce Filter by Price results when the shop displays prices including tax. Props [@faisalahammad](https://github.com/faisalahammad), [@stefanmm](https://github.com/stefanmm), and [@burhandodhy](https://github.com/burhandodhy).
+* Prevent TypeError in Elementor template parsing when `_elementor_data` is an array. Props [@muhitasraf](https://github.com/muhitasraf).
+* Prevent ElasticPress from corrupting cached `WP_Post` objects by encoding meta and taxonomy values as JSON. Props [@burhandodhy](https://github.com/burhandodhy) and [@marc-kohde](https://github.com/marc-kohde).
+* Resolve translation warnings when generating the POT file. Props [@faisalahammad](https://github.com/faisalahammad).
+* Respect `ep_is_facetable` false to disable faceting on queries. Props [@burhandodhy](https://github.com/burhandodhy) and [@dmitrijCraq](https://github.com/dmitrijCraq).
+* Prevent `max_num_pages` from becoming negative when `posts_per_page` is -1. Props [@burhandodhy](https://github.com/burhandodhy) and [@dmitrijCraq](https://github.com/dmitrijCraq).
+* Guard `Utils\get_site()` and `is_site_indexable()` against non-existent site IDs. Props [@thisismyurl](https://github.com/thisismyurl).
+* Prevent WooCommerce `product_visibility` tax queries from forcing product-only site search results. Props [@ZacharyRener](https://github.com/ZacharyRener).
+* Disable `cache_results` for cross-site queries (`site__in`, `site__not_in`, or `ep_search_scope` set to `all`) and when a persistent object cache is in use. The posts cache is per-blog and keyed by post ID only, so a later `get_post()` for a local ID could return another site's content. Props [@burhandodhy](https://github.com/burhandodhy) and [@dannyreaktiv](https://github.com/dannyreaktiv).
+* Guard the `post_author` read in `format_hits_as_posts()`, preventing PHP warnings and a fatal error when the field is missing or malformed in an Elasticsearch hit. Props [@freibergergarcia](https://github.com/freibergergarcia).
+* Load React admin screens and Instant Results on WordPress 6.2 by registering the `react-jsx-runtime` script handle that 10up-toolkit requires and WordPress only ships from 6.6. Props [@felipeelia](https://github.com/felipeelia).
+* Prevent a WordPress 7.1 deprecation warning by using the `help` prop instead of `__experimentalShowHowTo` on FormTokenField. Props [@burhandodhy](https://github.com/burhandodhy).
+* Fix the Features page notice layout on WordPress 7.1. Props [@burhandodhy](https://github.com/burhandodhy).
+* Update ElasticPress.io article URLs to the `/resources/articles/` path. Props [@burhandodhy](https://github.com/burhandodhy).
+
+__Security:__
+
+* Bumped `react-router` from 7.14.1 to 7.18.2. Props [@dependabot](https://github.com/dependabot).
+* Bumped `uuid` from 11.0.5 to 14.0.0. Props [@dependabot](https://github.com/dependabot).
+* Bumped `@babel/plugin-transform-modules-systemjs` from 7.25.9 to 7.29.4. Props [@dependabot](https://github.com/dependabot).
+* Bumped `fast-uri` from 3.0.3 to 3.1.5. Props [@dependabot](https://github.com/dependabot).
+* Bumped `postcss` from 8.4.49 to 8.5.25. Props [@dependabot](https://github.com/dependabot).
+* Bumped `webpack-dev-server` from 5.2.3 to 5.2.6. Props [@dependabot](https://github.com/dependabot).
+* Bumped `esbuild` from 0.28.0 to 0.28.1. Props [@dependabot](https://github.com/dependabot).
+* Bumped `immutable` from 5.1.5 to 5.1.9. Props [@dependabot](https://github.com/dependabot).
+* Bumped `launch-editor` from 2.13.2 to 2.14.1. Props [@dependabot](https://github.com/dependabot).
+* Bumped `linkify-it` from 5.0.0 to 5.0.2. Props [@dependabot](https://github.com/dependabot).
+* Bumped `markdown-it` from 14.1.1 to 14.3.0. Props [@dependabot](https://github.com/dependabot).
+* Bumped `qs` from 6.14.2 to 6.15.3. Props [@dependabot](https://github.com/dependabot).
+* Bumped `svgo` from 3.3.3 to 3.3.4. Props [@dependabot](https://github.com/dependabot).
+* Bumped `ws` from 8.20.0 to 8.21.2 and from 7.5.10 to 7.5.13. Props [@dependabot](https://github.com/dependabot).
+* Bumped `websocket-driver` from 0.7.4 to 0.7.5. Props [@dependabot](https://github.com/dependabot).
+
+__Developer:__
+
+* Spell-checking with `crate-ci/typos` in CI. Props [@szepeviktor](https://github.com/szepeviktor), [@felipeelia](https://github.com/felipeelia), and [@Sidsector9](https://github.com/Sidsector9).
+* Add compatibility fixes for React 19. Props [@ZacharyRener](https://github.com/ZacharyRener) and [@Sidsector9](https://github.com/Sidsector9).
+* Fix tests and tooling for WordPress 7.0 and updated GitHub token formats. Props [@ZacharyRener](https://github.com/ZacharyRener).
+* Update `10up-toolkit` to 7.0.0-next.1, `@wordpress/env` to 11, and Node to 24. Props [@felipeelia](https://github.com/felipeelia).
+* Overhaul the e2e environment: a single wp-env install, Makefile targets and a gitignored `.env`, a cached database, one Playwright worker, and expanded docs. Props [@felipeelia](https://github.com/felipeelia).
 
 = 5.3.3 - 2026-05-07 =
 
