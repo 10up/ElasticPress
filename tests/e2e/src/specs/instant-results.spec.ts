@@ -940,6 +940,8 @@ test.describe('Instant Results Feature', { tag: '@group1' }, () => {
 				await activatePlugin(loggedInPage, 'filter-instant-results-components', 'wpCli');
 
 				await wpCli('wp elasticpress sync --setup --yes');
+				// The search right after the sync can run before Elasticsearch refreshes the new index.
+				await refreshIndex('post');
 
 				const responsePromise = instantResultRequestPromise(
 					loggedInPage,
@@ -951,7 +953,10 @@ test.describe('Instant Results Feature', { tag: '@group1' }, () => {
 				await responsePromise;
 
 				await expect(loggedInPage.locator('.my-custom-did-you-mean')).toBeVisible();
-				await expect(loggedInPage.locator('.my-custom-sort')).toBeVisible();
+				// The sort component is also in the sidebar, where it is hidden on desktop.
+				await expect(
+					loggedInPage.locator('.ep-search-results__header .my-custom-sort'),
+				).toBeVisible();
 			});
 
 			test('Can filter the search response', async ({ loggedInPage }) => {
@@ -979,7 +984,8 @@ test.describe('Instant Results Feature', { tag: '@group1' }, () => {
 				});
 
 				expect(config.highlightTag).toBe('mark');
-				expect(config.epTestFilteredConfig).toBe(true);
+				// wp_localize_script() turns scalar values into strings.
+				expect(config.epTestFilteredConfig).toBe('1');
 			});
 		});
 
